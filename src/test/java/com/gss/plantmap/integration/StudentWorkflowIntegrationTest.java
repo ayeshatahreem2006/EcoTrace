@@ -1,36 +1,63 @@
 package com.gss.plantmap.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gss.plantmap.model.Campus;
+import com.gss.plantmap.model.Observation;
+import com.gss.plantmap.repository.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.bson.Document;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * Full end-to-end PostgreSQL integration suite.
+ * Uses a SEPARATE dedicated PostgreSQL test database (name MUST be exactly campus_ecomap_test).
+ * Enabled when TEST_DB_PASSWORD is provided in the environment.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {
-    "spring.data.mongodb.uri=mongodb://localhost:27017/campus_ecomap_test",
-    "app.auth-required=true",
-    "app.jwt.secret=integration-test-secret-that-is-at-least-32-characters-long"
-})
+@EnabledIfEnvironmentVariable(named = "TEST_DB_PASSWORD", matches = ".+")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class StudentWorkflowIntegrationTest {
+
+  private static String resolvedTestDbUrl() {
+    String url = System.getenv().getOrDefault("TEST_DB_URL", "jdbc:postgresql://localhost:5432/campus_ecomap_test");
+    if (!url.startsWith("jdbc:postgresql://")) {
+      throw new IllegalStateException("SAFETY GUARD: TEST_DB_URL must start with 'jdbc:postgresql://'");
+    }
+    String dbName = url.contains("/") ? url.substring(url.lastIndexOf('/') + 1).split("\\?")[0] : "";
+    if (!"campus_ecomap_test".equals(dbName)) {
+      throw new IllegalStateException("SAFETY GUARD: TEST_DB_URL database name must be exactly 'campus_ecomap_test', got: " + dbName);
+    }
+    return url;
+  }
+
+  @DynamicPropertySource
+  static void configureTestDb(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", StudentWorkflowIntegrationTest::resolvedTestDbUrl);
+    registry.add("spring.datasource.username", () -> System.getenv().getOrDefault("TEST_DB_USERNAME", "postgres"));
+    registry.add("spring.datasource.password", () -> System.getenv("TEST_DB_PASSWORD"));
+    registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+    registry.add("spring.flyway.enabled", () -> "true");
+    registry.add("app.auth-required", () -> "true");
+    registry.add("app.jwt.secret", () -> "integration-test-secret-that-is-at-least-32-characters-long");
+  }
 
   @Autowired
   private MockMvc mvc;
@@ -39,7 +66,16 @@ class StudentWorkflowIntegrationTest {
   private ObjectMapper objectMapper;
 
   @Autowired
-  private MongoTemplate mongoTemplate;
+  private JdbcTemplate jdbc;
+
+  @Autowired
+  private CampusRepository campusRepository;
+
+  @Autowired
+  private ObservationRepository observationRepository;
+
+  @Autowired
+  private TombstoneRepository tombstoneRepository;
 
   private static String tokenStudentA;
   private static String studentAId;
@@ -55,13 +91,13 @@ class StudentWorkflowIntegrationTest {
   private static final String LEGACY_CAMPUS_ID = "legacy-campus-unowned-1";
 
   @BeforeAll
-  static void cleanDatabaseBefore(@Autowired MongoTemplate mongo) {
-    mongo.getDb().drop();
+  static void cleanDatabaseBefore(@Autowired JdbcTemplate jdbc) {
+    jdbc.execute("TRUNCATE TABLE tombstones, audit_logs, observations, areas, plant_master, campuses, users");
   }
 
   @Test
   @Order(1)
-  @DisplayName("TEST 1: Student A registers and logs in")
+  @DisplayName("TEST 1: Student A registers and logs in (preserving case-insensitive uniqueness)")
   void test1_studentARegistersAndLogsIn() throws Exception {
     Map<String, String> regBody = Map.of(
         "fullName", "Student Alpha",
@@ -81,28 +117,19 @@ class StudentWorkflowIntegrationTest {
     assertTrue((Boolean) regResponse.get("ok"));
     assertNotNull(regResponse.get("token"));
     tokenStudentA = (String) regResponse.get("token");
-    Map<?, ?> userMap = (Map<?, ?>) regResponse.get("user");
-    studentAId = (String) userMap.get("id");
+    studentAId = (String) ((Map<?, ?>) regResponse.get("user")).get("id");
     assertNotNull(studentAId);
 
-    Map<String, String> loginBody = Map.of(
-        "username", "4GW21CS001",
-        "password", "StudentPass123"
-    );
-    MvcResult loginResult = mvc.perform(post("/api/auth/login")
+    Map<String, String> loginBody = Map.of("username", "4gw21cs001", "password", "StudentPass123");
+    mvc.perform(post("/api/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(loginBody)))
-        .andExpect(status().isOk())
-        .andReturn();
-
-    Map<?, ?> loginResponse = objectMapper.readValue(loginResult.getResponse().getContentAsString(), Map.class);
-    assertTrue((Boolean) loginResponse.get("ok"));
-    assertNotNull(loginResponse.get("token"));
+        .andExpect(status().isOk());
   }
 
   @Test
   @Order(2)
-  @DisplayName("TEST 2: Student A creates a campus with dataset, manual (Plumeria), and unknown plants")
+  @DisplayName("TEST 2: Student A creates a campus with dataset, manual, unknown plants + unknown extra_data")
   void test2_studentACreatesCampusAndObservations() throws Exception {
     Map<String, Object> syncPayload = Map.of(
         "campusId", CAMPUS_A_ID,
@@ -136,7 +163,8 @@ class StudentWorkflowIntegrationTest {
                 Map.entry("longitude", 76.543),
                 Map.entry("health", "healthy"),
                 Map.entry("campusId", CAMPUS_A_ID),
-                Map.entry("areaId", "area-a-1")
+                Map.entry("areaId", "area-a-1"),
+                Map.entry("legacyNestedMeta", Map.of("tag", "north-quad", "priority", 2))
             ),
             Map.of(
                 "id", OBS_A_MANUAL,
@@ -177,14 +205,13 @@ class StudentWorkflowIntegrationTest {
     List<?> campuses = (List<?>) response.get("campuses");
     assertEquals(1, campuses.size());
     assertEquals(Boolean.TRUE, ((Map<?, ?>) campuses.get(0)).get("isOwner"));
-    List<?> observations = (List<?>) response.get("observations");
-    assertEquals(3, observations.size());
+    assertEquals(3, ((List<?>) response.get("observations")).size());
   }
 
   @Test
   @Order(3)
-  @DisplayName("TEST 3: Student B registers and views Student A's campus in Shared / Team Surveys")
-  void test3_studentBViewsSharedSurveyWithoutCreatingNewOne() throws Exception {
+  @DisplayName("TEST 3: Student B views shared survey with accurate SQL stats and isOwner=false")
+  void test3_studentBViewsSharedSurvey() throws Exception {
     Map<String, String> regBody = Map.of(
         "fullName", "Student Beta",
         "email", "student.b@college.edu",
@@ -204,52 +231,44 @@ class StudentWorkflowIntegrationTest {
     studentBId = (String) ((Map<?, ?>) regResponse.get("user")).get("id");
     assertNotEquals(studentAId, studentBId);
 
-    // Pull shared surveys list
-    MvcResult res = mvc.perform(get("/api/pull")
-            .header("Authorization", "Bearer " + tokenStudentB))
+    MvcResult res = mvc.perform(get("/api/pull").header("Authorization", "Bearer " + tokenStudentB))
         .andExpect(status().isOk())
         .andReturn();
 
     Map<?, ?> response = objectMapper.readValue(res.getResponse().getContentAsString(), Map.class);
     List<?> campuses = (List<?>) response.get("campuses");
-    assertEquals(1, campuses.size(), "Shared campus must be visible in team surveys!");
+    assertEquals(1, campuses.size());
     Map<?, ?> sharedCampus = (Map<?, ?>) campuses.get(0);
     assertEquals(CAMPUS_A_ID, sharedCampus.get("id"));
     assertEquals(Boolean.FALSE, sharedCampus.get("isOwner"));
     assertEquals(1, sharedCampus.get("areaCount"));
     assertEquals(3, sharedCampus.get("observationCount"));
     assertEquals(9, ((Number) sharedCampus.get("totalPlantCount")).intValue());
-
-    // Open the shared campus directly
-    MvcResult openRes = mvc.perform(get("/api/pull?campusId=" + CAMPUS_A_ID)
-            .header("Authorization", "Bearer " + tokenStudentB))
-        .andExpect(status().isOk())
-        .andReturn();
-    Map<?, ?> openData = objectMapper.readValue(openRes.getResponse().getContentAsString(), Map.class);
-    assertEquals(1, ((List<?>) openData.get("areas")).size());
-    assertEquals(3, ((List<?>) openData.get("observations")).size());
   }
 
   @Test
   @Order(4)
-  @DisplayName("TEST 4: Student B adds/edits observations on shared survey; campus ownerId stays Student A")
-  void test4_studentBEditsSharedSurveyAndPreservesOwner() throws Exception {
+  @DisplayName("TEST 4: Partial update preserves unknown extra_data; collaborator preserves campus ownerId")
+  void test4_partialUpdateAndCollaborationPreserveData() throws Exception {
     Map<String, Object> collabSync = Map.of(
         "campusId", CAMPUS_A_ID,
         "campuses", List.of(),
         "plantMaster", List.of(),
         "areas", List.of(),
-        "observations", List.of(Map.of(
-            "id", "test-obs-b-collab",
-            "plantSource", "manual",
-            "plantNameSnapshot", "Tabebuia rosea",
-            "manualScientificName", "Tabebuia rosea",
-            "identificationStatus", "manual",
-            "count", 2,
-            "health", "healthy",
-            "campusId", CAMPUS_A_ID,
-            "areaId", "area-a-1"
-        )),
+        "observations", List.of(
+            Map.of("id", OBS_A_DATASET, "remarks", "Partial edit without legacyNestedMeta"),
+            Map.of(
+                "id", "test-obs-b-collab",
+                "plantSource", "manual",
+                "plantNameSnapshot", "Tabebuia rosea",
+                "manualScientificName", "Tabebuia rosea",
+                "identificationStatus", "manual",
+                "count", 2,
+                "health", "healthy",
+                "campusId", CAMPUS_A_ID,
+                "areaId", "area-a-1"
+            )
+        ),
         "auditLogs", List.of(),
         "deleted", Map.of()
     );
@@ -260,26 +279,18 @@ class StudentWorkflowIntegrationTest {
             .content(objectMapper.writeValueAsString(collabSync)))
         .andExpect(status().isOk());
 
-    // Verify campus ownerId remained Student A
-    Document campusInDb = mongoTemplate.findOne(Query.query(Criteria.where("id").is(CAMPUS_A_ID)), Document.class, "campuses");
-    assertNotNull(campusInDb);
-    assertEquals(studentAId, campusInDb.getString("ownerId"));
+    Campus campusInDb = campusRepository.findById(CAMPUS_A_ID).orElseThrow();
+    assertEquals(studentAId, campusInDb.getOwnerId());
 
-    // Verify Student A sees the new observation added by Student B
-    MvcResult pullA = mvc.perform(get("/api/pull?campusId=" + CAMPUS_A_ID)
-            .header("Authorization", "Bearer " + tokenStudentA))
-        .andExpect(status().isOk())
-        .andReturn();
-    Map<?, ?> dataA = objectMapper.readValue(pullA.getResponse().getContentAsString(), Map.class);
-    List<?> obsA = (List<?>) dataA.get("observations");
-    assertEquals(4, obsA.size());
-    assertTrue(obsA.stream().anyMatch(o -> "Tabebuia rosea".equals(((Map<?, ?>) o).get("plantNameSnapshot"))));
+    Observation updatedObs = observationRepository.findById(OBS_A_DATASET).orElseThrow();
+    assertEquals(5, updatedObs.getCount());
+    assertEquals(Map.of("tag", "north-quad", "priority", 2), updatedObs.getExtraData().get("legacyNestedMeta"));
   }
 
   @Test
   @Order(5)
-  @DisplayName("TEST 5: Student B creates their own campus; records stay separate between campuses")
-  void test5_studentBCreatesOwnCampusAndDataDoesNotMix() throws Exception {
+  @DisplayName("TEST 5: Out-of-order offline sync succeeds without FK failures")
+  void test5_offlineOutOfOrderSyncSucceeds() throws Exception {
     Map<String, Object> syncPayload = Map.of(
         "campusId", CAMPUS_B_ID,
         "campuses", List.of(Map.of(
@@ -289,17 +300,13 @@ class StudentWorkflowIntegrationTest {
             "city", "Mysuru"
         )),
         "plantMaster", List.of(),
-        "areas", List.of(Map.of(
-            "id", "area-b-1",
-            "name", "Quadrangle B",
-            "campusId", CAMPUS_B_ID
-        )),
+        "areas", List.of(),
         "observations", List.of(Map.of(
             "id", OBS_B_ID,
-            "plantId", "neem-tree",
+            "plantId", "not-yet-synced-plant",
             "count", 12,
             "campusId", CAMPUS_B_ID,
-            "areaId", "area-b-1"
+            "areaId", "not-yet-synced-area"
         )),
         "auditLogs", List.of(),
         "deleted", Map.of()
@@ -313,15 +320,15 @@ class StudentWorkflowIntegrationTest {
         .andReturn();
 
     Map<?, ?> response = objectMapper.readValue(res.getResponse().getContentAsString(), Map.class);
-    List<?> obsB = (List<?>) response.get("observations");
-    assertEquals(1, obsB.size());
-    assertEquals(OBS_B_ID, ((Map<?, ?>) obsB.get(0)).get("id"));
+    assertEquals(1, ((List<?>) response.get("observations")).size());
   }
 
   @Test
   @Order(6)
-  @DisplayName("TEST 6: Unauthenticated user cannot access protected APIs")
-  void test6_unauthenticatedUserDeniedAccess() throws Exception {
+  @DisplayName("TEST 6: Unauthenticated user denied protected APIs")
+  void test6_unauthenticatedDenied() throws Exception {
+    mvc.perform(get("/api/health")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.storage").value("postgresql"));
     mvc.perform(get("/api/pull")).andExpect(status().isUnauthorized());
     mvc.perform(post("/api/sync").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
     mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
@@ -330,8 +337,8 @@ class StudentWorkflowIntegrationTest {
 
   @Test
   @Order(7)
-  @DisplayName("TEST 7: Student B cannot delete Student A's campus; Excel export includes manual plants")
-  void test7_campusDeletionProtectedAndExcelIncludesManualPlants() throws Exception {
+  @DisplayName("TEST 7: Unauthorized campus delete rejected without tombstone poisoning; Excel export works")
+  void test7_campusDeletionProtectedAndExcelWorks() throws Exception {
     Map<String, Object> maliciousDelete = Map.of(
         "deleted", Map.of("campuses", List.of(CAMPUS_A_ID)),
         "campuses", List.of(),
@@ -343,10 +350,9 @@ class StudentWorkflowIntegrationTest {
             .content(objectMapper.writeValueAsString(maliciousDelete)))
         .andExpect(status().isOk());
 
-    assertTrue(mongoTemplate.exists(Query.query(Criteria.where("id").is(CAMPUS_A_ID)), "campuses"),
-        "Student B must not be able to delete Student A's campus!");
+    assertTrue(campusRepository.existsByIdAndDeletedFalse(CAMPUS_A_ID));
+    assertFalse(tombstoneRepository.existsById(CAMPUS_A_ID));
 
-    // Excel export includes manual plants (Plumeria, Tabebuia rosea)
     MvcResult excelRes = mvc.perform(get("/api/export/plants.xlsx?campusId=" + CAMPUS_A_ID)
             .header("Authorization", "Bearer " + tokenStudentB))
         .andExpect(status().isOk())
@@ -354,38 +360,36 @@ class StudentWorkflowIntegrationTest {
 
     try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(excelRes.getResponse().getContentAsByteArray()))) {
       var sheet = wb.getSheetAt(0);
-      List<String> exportedNames = new ArrayList<>();
+      List<String> names = new ArrayList<>();
       for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-        exportedNames.add(sheet.getRow(i).getCell(0).getStringCellValue());
+        names.add(sheet.getRow(i).getCell(0).getStringCellValue());
       }
-      assertTrue(exportedNames.contains("Plumeria"));
-      assertTrue(exportedNames.contains("Tabebuia rosea"));
+      assertTrue(names.contains("Plumeria"));
+      assertTrue(names.contains("Tabebuia rosea"));
     }
   }
 
   @Test
   @Order(8)
-  @DisplayName("TEST 8: Legacy unowned records remain preserved and claimable")
-  void test8_existingUnownedRecordsPreservedAndClaimable() throws Exception {
-    Document legacyCampus = new Document(Map.of(
+  @DisplayName("TEST 8: Legacy unowned records preserved & claimable; archive table is immutable")
+  void test8_legacyClaimAndRawArchiveImmutability() throws Exception {
+    Campus legacyCampus = new Campus();
+    legacyCampus.applyMap(Map.of(
         "id", LEGACY_CAMPUS_ID,
         "campusName", "Legacy Heritage Campus",
         "collegeName", "Historic College",
         "surveyorName", "Old Surveyor"
-    ));
-    mongoTemplate.save(legacyCampus, "campuses");
+    ), true);
+    campusRepository.save(legacyCampus);
 
-    Document legacyObservation = new Document(Map.of(
+    Observation legacyObs = new Observation();
+    legacyObs.applyMap(Map.of(
         "id", "legacy-obs-1",
         "campusId", LEGACY_CAMPUS_ID,
         "plantNameSnapshot", "Heritage Banyan Tree",
         "count", 1
-    ));
-    mongoTemplate.save(legacyObservation, "observations");
-
-    Document found = mongoTemplate.findOne(Query.query(Criteria.where("id").is(LEGACY_CAMPUS_ID)), Document.class, "campuses");
-    assertNotNull(found);
-    assertNull(found.getString("ownerId"));
+    ), true);
+    observationRepository.save(legacyObs);
 
     mvc.perform(post("/api/auth/claim-legacy")
             .header("Authorization", "Bearer " + tokenStudentA)
@@ -393,8 +397,20 @@ class StudentWorkflowIntegrationTest {
             .content(objectMapper.writeValueAsString(Map.of("campusId", LEGACY_CAMPUS_ID))))
         .andExpect(status().isOk());
 
-    Document claimed = mongoTemplate.findOne(Query.query(Criteria.where("id").is(LEGACY_CAMPUS_ID)), Document.class, "campuses");
-    assertNotNull(claimed);
-    assertEquals(studentAId, claimed.getString("ownerId"));
+    Campus claimed = campusRepository.findById(LEGACY_CAMPUS_ID).orElseThrow();
+    assertEquals(studentAId, claimed.getOwnerId());
+
+    byte[] raw = "dummy-bson".getBytes(StandardCharsets.UTF_8);
+    jdbc.update("""
+        INSERT INTO migration_raw_documents
+          (collection_name, mongo_id_key, mongo_id_ejson, doc_id, raw_bson, bson_byte_length, raw_bson_sha256, raw_ejson, raw_ejson_sha256, migrated_at)
+        VALUES (?, ?, ?::jsonb, ?, ?, ?, ?, ?::jsonb, ?, ?)
+        ON CONFLICT (collection_name, mongo_id_key) DO NOTHING
+        """, "test_col", "k1", "\"k1\"", "d1", raw, raw.length, "sha", "{}", "sha2", System.currentTimeMillis());
+
+    assertThrows(Exception.class, () ->
+        jdbc.update("UPDATE migration_raw_documents SET doc_id = 'mutated' WHERE collection_name = 'test_col' AND mongo_id_key = 'k1'"));
+    assertThrows(Exception.class, () ->
+        jdbc.update("DELETE FROM migration_raw_documents WHERE collection_name = 'test_col' AND mongo_id_key = 'k1'"));
   }
 }

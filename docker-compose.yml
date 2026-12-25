@@ -1,26 +1,40 @@
 services:
-  mongodb:
-    image: mongo:8.0
-    container_name: campus-ecomap-mongodb
+  postgres:
+    image: postgres:18-alpine
+    container_name: campus-ecomap-postgres
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "${POSTGRES_PORT:-5432}:5432"
     environment:
-      MONGO_INITDB_DATABASE: campus_ecomap
+      POSTGRES_DB: ${POSTGRES_DB:-campus_ecomap}
+      POSTGRES_USER: ${POSTGRES_USER:-ecotrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-env}
     volumes:
-      - mongodb_data:/data/db
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-ecotrace} -d ${POSTGRES_DB:-campus_ecomap}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   app:
     build: .
     container_name: campus-plant-survey
     restart: unless-stopped
     depends_on:
-      - mongodb
+      postgres:
+        condition: service_healthy
     ports:
-      - "8082:8082"
+      - "${PORT:-8082}:8082"
     environment:
-      MONGODB_URI: mongodb://mongodb:27017/campus_ecomap
-      PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-campus_ecomap}
+      DB_USERNAME: ${POSTGRES_USER:-ecotrace}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-env}
+      PORT: ${PORT:-8082}
       APP_AUTH_REQUIRED: ${APP_AUTH_REQUIRED:-false}
       APP_USERNAME: ${APP_USERNAME:-admin}
       APP_PASSWORD: ${APP_PASSWORD:-admin123}
@@ -31,5 +45,5 @@ services:
       - plant_uploads:/app/uploads
 
 volumes:
-  mongodb_data:
+  postgres_data:
   plant_uploads:
