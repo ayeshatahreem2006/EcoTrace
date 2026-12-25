@@ -2,6 +2,7 @@ package com.gss.plantmap.service;
 
 import com.gss.plantmap.security.SecurityUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -13,11 +14,14 @@ public class SyncService {
     this.store = store;
   }
 
+  @Transactional
   public Map<String, Object> sync(Map<String, Object> body) {
     String actorId = SecurityUtils.getCurrentUserId();
     return sync(body, actorId);
   }
 
+  @Transactional
+  @SuppressWarnings("unchecked")
   public Map<String, Object> sync(Map<String, Object> body, String actorId) {
     String campusId = body.get("campusId") == null ? null : String.valueOf(body.get("campusId"));
     Map<String, Object> deleted = body.get("deleted") instanceof Map ? (Map<String, Object>) body.get("deleted")

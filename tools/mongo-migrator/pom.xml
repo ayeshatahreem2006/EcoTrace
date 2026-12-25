@@ -1,0 +1,43 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.gss.plantmap</groupId>
+  <artifactId>ecotrace-mongo-migrator</artifactId>
+  <version>1.0.0</version>
+  <name>EcoTrace Standalone RawBsonDocument Migrator</name>
+  <description>Isolated one-time MongoDB-to-PostgreSQL RawBsonDocument inventory, archive, and verification utility (kept strictly outside Spring Boot runtime dependencies)</description>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <mongodb.driver.version>5.2.1</mongodb.driver.version>
+    <postgresql.version>42.7.5</postgresql.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>mongodb-driver-sync</artifactId>
+      <version>${mongodb.driver.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <mainClass>com.gss.plantmap.migrator.MongoToPostgresMigrator</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,6 +1,7 @@
 @echo off
 setlocal
-if "%MONGODB_URI%"=="" set MONGODB_URI=mongodb://localhost:27017/campus_ecomap
+if "%DB_URL%"=="" set DB_URL=jdbc:postgresql://localhost:5432/campus_ecomap
+if "%DB_USERNAME%"=="" set DB_USERNAME=postgres
 if "%PORT%"=="" set PORT=8082
 if "%APP_AUTH_REQUIRED%"=="" set APP_AUTH_REQUIRED=true
 if "%APP_USERNAME%"=="" set APP_USERNAME=admin

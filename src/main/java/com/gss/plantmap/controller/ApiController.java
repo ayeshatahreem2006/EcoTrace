@@ -36,7 +36,7 @@ public class ApiController {
 
   @GetMapping("/health")
   public Map<String, Object> health() {
-    return Map.of("ok", true, "storage", "mongodb");
+    return Map.of("ok", true, "storage", "postgresql");
   }
 
   @GetMapping("/config/maps")

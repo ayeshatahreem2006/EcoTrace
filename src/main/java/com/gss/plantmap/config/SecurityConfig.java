@@ -53,7 +53,7 @@ public class SecurityConfig {
         return new UserPrincipal(u.getId(), u.getFullName(), u.getEmail(), u.getUsn(), u.getRole(), u.getPasswordHash());
       }
       if (authUsername != null && !authUsername.isBlank() && authUsername.equalsIgnoreCase(username)) {
-        String passHash = (authPassword != null && authPassword.startsWith("$2a$"))
+        String passHash = (authPassword != null && (authPassword.startsWith("$2a$") || authPassword.startsWith("$2b$") || authPassword.startsWith("$2y$")))
             ? authPassword
             : encoder.encode(authPassword == null ? "admin123" : authPassword);
         return new UserPrincipal("admin", "Administrator", "admin@ecotrace.local", "ADMIN", "ROLE_ADMIN", passHash);
