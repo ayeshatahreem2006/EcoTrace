@@ -17,9 +17,6 @@ public class User {
   @Column(name = "id", nullable = false, columnDefinition = "text")
   private String id;
 
-  @Column(name = "mongo_id", columnDefinition = "text")
-  private String mongoId;
-
   @Column(name = "full_name", nullable = false, columnDefinition = "text")
   private String fullName;
 
@@ -69,8 +66,6 @@ public class User {
 
   public String getId() { return id; }
   public void setId(String id) { this.id = id; }
-  public String getMongoId() { return mongoId; }
-  public void setMongoId(String mongoId) { this.mongoId = mongoId; }
   public String getFullName() { return fullName; }
   public void setFullName(String fullName) { this.fullName = fullName; }
   public String getEmail() { return email; }

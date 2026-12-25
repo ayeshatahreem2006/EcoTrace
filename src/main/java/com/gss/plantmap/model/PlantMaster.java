@@ -25,9 +25,6 @@ public class PlantMaster {
   @Column(name = "id", nullable = false, columnDefinition = "text")
   private String id;
 
-  @Column(name = "mongo_id", columnDefinition = "text")
-  private String mongoId;
-
   @Column(name = "common_name", columnDefinition = "text")
   private String commonName;
 
@@ -133,8 +130,6 @@ public class PlantMaster {
 
   public String getId() { return id; }
   public void setId(String id) { this.id = id; }
-  public String getMongoId() { return mongoId; }
-  public void setMongoId(String mongoId) { this.mongoId = mongoId; }
   public String getCommonName() { return commonName; }
   public void setCommonName(String commonName) { this.commonName = commonName; }
   public String getScientificName() { return scientificName; }

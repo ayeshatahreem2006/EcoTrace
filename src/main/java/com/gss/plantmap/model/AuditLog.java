@@ -23,9 +23,6 @@ public class AuditLog {
   @Column(name = "id", nullable = false, columnDefinition = "text")
   private String id;
 
-  @Column(name = "mongo_id", columnDefinition = "text")
-  private String mongoId;
-
   @Column(name = "campus_id", columnDefinition = "text")
   private String campusId;
 
@@ -107,8 +104,6 @@ public class AuditLog {
 
   public String getId() { return id; }
   public void setId(String id) { this.id = id; }
-  public String getMongoId() { return mongoId; }
-  public void setMongoId(String mongoId) { this.mongoId = mongoId; }
   public String getCampusId() { return campusId; }
   public void setCampusId(String campusId) { this.campusId = campusId; }
   public String getAction() { return action; }

@@ -23,9 +23,6 @@ public class Tombstone {
   @Column(name = "id", nullable = false, columnDefinition = "text")
   private String id;
 
-  @Column(name = "mongo_id", columnDefinition = "text")
-  private String mongoId;
-
   @Column(name = "collection_name", columnDefinition = "text")
   private String collectionName;
 
@@ -77,8 +74,6 @@ public class Tombstone {
 
   public String getId() { return id; }
   public void setId(String id) { this.id = id; }
-  public String getMongoId() { return mongoId; }
-  public void setMongoId(String mongoId) { this.mongoId = mongoId; }
   public String getCollectionName() { return collectionName; }
   public void setCollectionName(String collectionName) { this.collectionName = collectionName; }
   public String getOwnerId() { return ownerId; }

@@ -28,9 +28,6 @@ public class Campus {
   @Column(name = "id", nullable = false, columnDefinition = "text")
   private String id;
 
-  @Column(name = "mongo_id", columnDefinition = "text")
-  private String mongoId;
-
   @Column(name = "campus_name", columnDefinition = "text")
   private String campusName;
 
@@ -121,8 +118,6 @@ public class Campus {
 
   public String getId() { return id; }
   public void setId(String id) { this.id = id; }
-  public String getMongoId() { return mongoId; }
-  public void setMongoId(String mongoId) { this.mongoId = mongoId; }
   public String getCampusName() { return campusName; }
   public void setCampusName(String campusName) { this.campusName = campusName; }
   public String getCollegeName() { return collegeName; }

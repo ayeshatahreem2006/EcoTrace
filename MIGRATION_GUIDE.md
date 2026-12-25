@@ -15,7 +15,7 @@
   - **Zero `ON DELETE CASCADE`** and **zero `ON DELETE SET NULL`** anywhere.
   - Supports out-of-order offline sync, delayed writes, and legacy orphan records without failing transactions or discarding rows.
 - **Lossless Field Preservation:**
-  - Every operational table has `mongo_id`, `extra_data JSONB`, and `raw_source_meta JSONB`.
+  - Every operational table has `extra_data JSONB` and `raw_source_meta JSONB` (legacy `mongo_id` removed via `V2__drop_mongo_id.sql`).
   - Unknown/unused fields merge safely across partial `/api/sync` updates via `EntityMapCodec` and are reconstructed verbatim on reads.
   - `raw_source_meta.absentFields` preserves absent vs. explicit `null`.
   - `raw_source_meta.rawOverrides` preserves original uncoerced values when a legacy value does not match the typed SQL column.
