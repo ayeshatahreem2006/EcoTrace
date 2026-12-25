@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
   <title>ECOTRACE</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#2e4d38">
+  <meta name="theme-color" content="#F7F3E6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,65 +18,65 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #faf9f6;
-      --bg-subtle: #eef3ea;
-      --surface: #ffffff;
-      --border: #e3e2dc;
-      --text: #33362f;
-      --text-muted: #6b6f64;
-      --forest: #2e4d38;
-      --forest-dark: #233b2b;
-      --forest-light: #e7efe6;
-      --accent: #4c7a54;
-      --danger: #a5453a;
-      --danger-bg: #f7e9e7;
-      --warn: #93761f;
-      --warn-bg: #f6f0dd;
-      --good: #2e6b46;
-      --good-bg: #e4f0e7;
+      /* Approved reference palette anchors */
+      --sage: #9BB17A;
+      --olive: #C4CB9B;
+      --cream: #E4DFB6;
+      --peach: #FBE9CF;
+
+      /* Light botanical semantic tokens (WCAG AA/AAA verified) */
+      --bg: #F7F3E6;
+      --bg-subtle: #FBE9CF;
+      --surface: #FFFDF8;
+      --border: #D7D2BE;
+      --text: #26301D;
+      --text-muted: #525B47;
+      --placeholder: #6C7560;
+      --forest: #4E6338;
+      --forest-dark: #3B4D29;
+      --forest-light: #E4DFB6;
+      --accent: #9BB17A;
+      --danger: #8E352B;
+      --danger-solid: #9B3D32;
+      --danger-solid-hover: #7F3027;
+      --danger-bg: #F9E6E2;
+      --warn: #6E5410;
+      --warn-bg: #F5ECCD;
+      --good: #2E5330;
+      --good-bg: #E3ECD5;
+      --track: #ECE7D5;
       --radius: 12px;
       --radius-sm: 8px;
-      --shadow: 0 1px 2px rgba(30, 40, 25, 0.06), 0 2px 8px rgba(30, 40, 25, 0.04);
+      --shadow: 0 1px 2px rgba(38, 48, 29, 0.06), 0 4px 14px rgba(38, 48, 29, 0.05);
+      color-scheme: light;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #1b1e19;
-        --bg-subtle: #222922;
-        --surface: #242822;
-        --border: #3a3f37;
-        --text: #e9ebe4;
-        --text-muted: #a3a89b;
-        --forest: #6fa679;
-        --forest-dark: #548a5f;
-        --forest-light: #2a352b;
-        --accent: #7fb488;
-        --danger: #e28b7f;
-        --danger-bg: #3a2825;
-        --warn: #d8bf6e;
-        --warn-bg: #382f1c;
-        --good: #8ecb9d;
-        --good-bg: #20332a;
-      }
+    ::selection {
+      background: var(--olive);
+      color: var(--text);
     }
 
-    :root[data-theme="dark"] {
-      --bg: #1b1e19;
-      --bg-subtle: #222922;
-      --surface: #242822;
-      --border: #3a3f37;
-      --text: #e9ebe4;
-      --text-muted: #a3a89b;
-      --forest: #6fa679;
-      --forest-dark: #548a5f;
-      --forest-light: #2a352b;
-      --accent: #7fb488;
-      --danger: #e28b7f;
-      --danger-bg: #3a2825;
-      --warn: #d8bf6e;
-      --warn-bg: #382f1c;
-      --good: #8ecb9d;
-      --good-bg: #20332a;
+    :focus-visible {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    input,
+    textarea,
+    select {
+      caret-color: var(--forest);
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      accent-color: var(--forest);
+    }
+
+    .stat-card .value,
+    .bar-value,
+    .counter-value,
+    .recent-count {
+      font-variant-numeric: lining-nums tabular-nums;
     }
 
     * {
@@ -464,15 +464,6 @@
 
     .btn-primary:hover {
       background: var(--forest-dark);
-    }
-
-    .btn-danger {
-      color: var(--danger);
-      border-color: var(--danger-bg);
-    }
-
-    .btn-danger:hover {
-      background: var(--danger-bg);
     }
 
     .btn-block {
@@ -887,16 +878,6 @@
       color: var(--text-muted);
     }
 
-    .btn-danger {
-      background: #7f3f3f !important;
-      border-color: #9a5252 !important;
-      color: #fff !important;
-    }
-
-    .btn-danger:hover {
-      filter: brightness(1.08);
-    }
-
     @media (min-width:640px) {
       .modal-overlay {
         align-items: center;
@@ -1117,31 +1098,10 @@
     }
 
     /* ============================================================
-   TARGET UI — dark mobile-first reference design
-   Presentation only. Existing workflow/JS is preserved.
+   LIGHT BOTANICAL THEME — EcoTrace Phase 2
+   Palette: Sage #9BB17A, Olive #C4CB9B, Cream #E4DFB6, Peach #FBE9CF
+   Presentation only. Existing layout, DOM, and JS preserved.
    ============================================================ */
-    :root {
-      --bg: #10130f;
-      --bg-subtle: #171c17;
-      --surface: #1b211b;
-      --border: #303830;
-      --text: #f0f3ed;
-      --text-muted: #9ca59b;
-      --forest: #79b58a;
-      --forest-dark: #18241a;
-      --forest-light: #223326;
-      --accent: #79b58a;
-      --danger: #d96b60;
-      --danger-bg: #38201f;
-      --warn: #d4b55e;
-      --warn-bg: #352f1c;
-      --good: #79b58a;
-      --good-bg: #203125;
-      --radius: 12px;
-      --radius-sm: 8px;
-      --shadow: 0 1px 2px rgba(0, 0, 0, .30), 0 8px 24px rgba(0, 0, 0, .16);
-    }
-
     html,
     body {
       background: var(--bg);
@@ -1163,50 +1123,63 @@
       color: var(--forest);
     }
 
+    a:hover {
+      color: var(--forest-dark);
+    }
+
     #app-root {
       background: var(--bg);
     }
 
     .sidebar {
-      background: #111510;
-      border-right: 1px solid #2b322b;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
       width: 230px;
     }
 
     .brand {
-      color: #edf3eb;
+      color: var(--forest-dark);
     }
 
     .nav-item {
-      color: #aeb7ad;
+      color: var(--text-muted);
+      border: 1px solid transparent;
       border-radius: 12px;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
     }
 
     .nav-item:hover {
-      background: #1c241c;
-      color: #e8eee7;
+      background: var(--peach);
+      color: var(--text);
     }
 
     .nav-item.active {
-      background: #243227;
-      color: #7fbd8e;
-      box-shadow: inset 3px 0 0 #79b58a;
+      background: var(--olive);
+      border-color: var(--sage);
+      color: var(--forest-dark);
+      font-weight: 650;
     }
 
     .topbar {
-      background: #151a15;
-      border-bottom: 1px solid #2b322b;
-      color: #eef3ec;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
     }
 
     .topbar .title {
-      color: #78b486;
+      color: var(--forest-dark);
     }
 
     .status-pill {
-      background: #203326;
-      color: #80c08e;
-      border: 1px solid #304936;
+      background: var(--good-bg);
+      color: var(--good);
+      border: 1px solid var(--olive);
+    }
+
+    .status-pill.offline {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--cream);
     }
 
     .card,
@@ -1231,148 +1204,224 @@
     }
 
     .stat-card .label {
-      color: #aab3a8;
+      color: var(--text-muted);
     }
 
     .stat-card .value {
-      color: #79b58a;
+      color: var(--forest-dark);
     }
 
     .btn {
-      background: #252c25;
-      color: #e9eee8;
-      border-color: #394239;
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--olive);
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
 
     .btn:hover {
-      background: #2d362e;
+      background: var(--peach);
+      border-color: var(--sage);
     }
 
     .btn-primary {
-      background: #5da66e;
+      background: var(--forest);
       color: #fff;
-      border-color: #5da66e;
+      border-color: var(--forest);
+    }
+
+    .btn-danger {
+      background: var(--danger-solid);
+      border-color: var(--danger-solid);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-solid-hover);
+      border-color: var(--danger-solid-hover);
     }
 
     .btn-primary:hover {
-      background: #6ab77a;
+      background: var(--forest-dark);
+      border-color: var(--forest-dark);
     }
 
     .btn-ghost {
       background: transparent;
-      color: #aeb7ad;
+      border-color: transparent;
+      color: var(--text-muted);
     }
 
-    .btn-danger {
-      background: #4a2421;
-      color: #f1aaa2;
-      border-color: #63302b;
+    .btn-ghost:hover {
+      background: var(--peach);
+      color: var(--text);
     }
 
     .input,
     .select,
     .ta {
-      background: #161b16;
-      color: #edf2eb;
-      border-color: #3a433a;
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--olive);
     }
 
     .input::placeholder,
     .ta::placeholder {
-      color: #697269;
+      color: var(--placeholder);
     }
 
     .input:focus,
     .select:focus,
     .ta:focus {
-      border-color: #79b58a;
-      box-shadow: 0 0 0 3px rgba(121, 181, 138, .14);
+      border-color: var(--forest);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(155, 177, 122, .28);
     }
 
+    thead th {
+      background: var(--peach);
+      color: #464F3B;
+    }
+
+    tbody tr:hover {
+      background: #FAF4E6;
+    }
+
+    .bar-track,
     .progress-outer {
-      background: #303730;
+      background: var(--track);
     }
 
+    .bar-fill,
     .progress-inner {
-      background: #79b58a;
+      background: var(--forest);
+    }
+
+    .area-banner {
+      background: var(--cream);
+      border-color: var(--olive);
     }
 
     .badge,
     .badge-forest {
-      background: #263b2a;
-      color: #83c091;
-      border-color: #35513b;
+      background: var(--cream);
+      color: var(--forest-dark);
+      border: 1px solid var(--olive);
+    }
+
+    .badge-good {
+      background: var(--good-bg);
+      color: var(--good);
+      border-color: #C5D7AF;
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: #E2D5A5;
+    }
+
+    .badge-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #E8C5BE;
+    }
+
+    .badge-muted {
+      background: var(--peach);
+      color: #464F3B;
+      border-color: var(--border);
     }
 
     .divider {
-      border-top-color: #303830;
+      background: var(--border);
     }
 
     .empty-state .emoji {
-      opacity: .9;
+      opacity: .92;
     }
 
     .sidebar-footer {
-      border-top-color: #2b322b;
+      border-top-color: var(--border);
     }
 
     .bottomnav {
-      background: #151a15;
-      border-top: 1px solid #303830;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
     }
 
-    .bottomnav .bottom-item {
-      color: #929b92;
+    .bottomnav .bn-item {
+      color: var(--text-muted);
     }
 
-    .bottomnav .bottom-item.active {
-      color: #79b58a;
+    .bottomnav .bn-item.active {
+      color: var(--forest-dark);
+      background: var(--cream);
     }
 
     .drawer {
-      background: #151a15;
-      border-right-color: #303830;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
     }
 
     .drawer-overlay {
-      background: rgba(0, 0, 0, .62);
+      background: rgba(38, 48, 29, .32);
+    }
+
+    .modal-overlay {
+      background: rgba(38, 48, 29, .36);
     }
 
     .modal {
-      background: #181e18;
+      background: var(--surface);
       color: var(--text);
-      border-color: #354035;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 36px rgba(38, 48, 29, .18);
     }
 
     .modal-head {
-      border-bottom-color: #303830;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
     }
 
     .modal-close {
-      color: #aab3aa;
+      color: var(--text-muted);
+    }
+
+    .modal-close:hover {
+      background: var(--peach);
+      color: var(--text);
     }
 
     .toast {
-      background: #27332a;
-      color: #f0f5ef;
-      border: 1px solid #405043;
+      background: var(--forest-dark);
+      color: #fff;
+      border: 1px solid var(--forest);
+      box-shadow: 0 6px 20px rgba(38, 48, 29, .22);
     }
 
     .photo-slot {
-      border-color: #3a433a;
-      color: #8d978d;
+      background: var(--surface);
+      border-color: var(--olive);
+      color: var(--text-muted);
     }
 
     .photo-slot:hover {
-      background: #202720;
+      background: var(--peach);
+      border-color: var(--sage);
+      color: var(--text);
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #394139;
+      background: var(--olive);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--sage);
     }
 
     ::-webkit-scrollbar-track {
-      background: #141814;
+      background: var(--bg);
     }
 
     /* Mobile reference proportions */
@@ -1431,19 +1480,15 @@
       }
     }
 
-    /* Map stays large and usable while retaining the target dark UI */
+    /* Map stays large and usable in the light botanical theme */
     #campus-leaflet {
-      background: #202720;
-      border: 1px solid #394239;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .02);
+      background: #EDF0E2;
+      border: 1px solid var(--border);
     }
 
     .leaflet-container {
       font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    .leaflet-container {
-      background: #172018 !important;
+      background: #EDF0E2 !important;
       overflow: hidden;
     }
 
@@ -1458,33 +1503,30 @@
     }
 
     .leaflet-control-zoom a {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border-color: var(--border) !important;
       transition: background .15s ease, transform .15s ease;
     }
 
     .leaflet-control-zoom a:hover {
-      background: #243024 !important;
+      background: var(--peach) !important;
       transform: scale(1.04);
     }
 
-    .leaflet-control-zoom a {
-      background: #1b211b !important;
-      color: #eef3ed !important;
-      border-color: #3a433a !important;
-    }
-
     .leaflet-control-attribution {
-      background: rgba(15, 18, 15, .82) !important;
-      color: #aeb7ad !important;
+      background: rgba(255, 253, 248, .88) !important;
+      color: #464F3B !important;
     }
 
     .leaflet-control-attribution a {
-      color: #79b58a !important;
+      color: var(--forest-dark) !important;
     }
 
     .leaflet-popup-content-wrapper,
     .leaflet-popup-tip {
-      background: #1b211b;
-      color: #eef3ed;
+      background: var(--surface);
+      color: var(--text);
     }
 
     .leaflet-popup-content button {
@@ -1511,7 +1553,7 @@
       height: 650px;
       min-height: 520px;
       width: 100%;
-      background: #dfe8df;
+      background: #EDF0E2;
     }
 
     .campus-map-side {
@@ -1577,15 +1619,15 @@
       height: 40px;
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
-      background: #4f8d5b;
+      background: var(--forest);
       border: 3px solid #fff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .28);
+      box-shadow: 0 4px 12px rgba(38, 48, 29, .26);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .plant-marker span {
+    .plant-marker > span {
       transform: rotate(45deg);
       font-size: 19px;
       line-height: 1;
@@ -1594,7 +1636,7 @@
     .plant-photo-marker {
       position: relative;
       overflow: hidden;
-      background: #4f8d5b !important;
+      background: var(--forest) !important;
     }
 
     .plant-photo-marker img {
@@ -1614,10 +1656,6 @@
       align-items: center;
       justify-content: center;
       z-index: 2;
-    }
-
-    .leaflet-container {
-      background: #dfe8df !important;
     }
 
     .leaflet-tile {
@@ -1681,34 +1719,35 @@
 
     .quick-action-btn {
       appearance: none;
-      border: 1px solid #55765d;
+      border: 1px solid var(--sage);
       border-radius: 8px;
       padding: 6px 12px;
       min-width: 62px;
       font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       cursor: pointer;
-      transition: all .15s ease;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
 
     .quick-edit-btn {
-      background: #314b36;
-      color: #dff1df;
+      background: var(--cream);
+      color: var(--text);
+      border-color: var(--sage);
     }
 
     .quick-edit-btn:hover {
-      background: #41634a;
-      border-color: #76a982;
+      background: var(--olive);
+      border-color: var(--forest);
     }
 
     .quick-delete-btn {
-      background: #6f3434;
+      background: var(--danger-solid);
       color: #fff;
-      border-color: #8e4b4b;
+      border-color: var(--danger-solid);
     }
 
     .quick-delete-btn:hover {
-      background: #8a4141;
-      border-color: #b65b5b;
+      background: var(--danger-solid-hover);
+      border-color: var(--danger-solid-hover);
     }
 
     @media(max-width:700px) {
@@ -1775,7 +1814,7 @@
     .auth-brand .leaf {
       font-size: 42px;
       display: inline-block;
-      filter: drop-shadow(0 2px 8px rgba(121, 181, 138, .24));
+      filter: drop-shadow(0 2px 6px rgba(78, 99, 56, .20));
     }
 
     .auth-brand h1 {
@@ -1826,13 +1865,13 @@
     .auth-alert.danger {
       background: var(--danger-bg);
       color: var(--danger);
-      border: 1px solid rgba(217, 107, 96, .35);
+      border: 1px solid #E8C5BE;
     }
 
     .auth-alert.success {
       background: var(--good-bg);
       color: var(--good);
-      border: 1px solid rgba(121, 181, 138, .35);
+      border: 1px solid #C5D7AF;
     }
 
     .pwd-wrap {
@@ -1936,6 +1975,814 @@
       font-size: 12px;
       flex-shrink: 0;
     }
+
+    /* ===== PROFESSIONAL SVG ICONOGRAPHY & BOTANICAL REFINEMENT ===== */
+    .ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .ico svg {
+      display: block;
+    }
+    @keyframes ico-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .ico-spin svg {
+      animation: ico-spin 1s linear infinite;
+    }
+    .eco-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: var(--olive);
+      border: 1px solid var(--sage);
+      color: var(--forest-dark);
+      line-height: 1;
+    }
+    .eco-logo svg {
+      display: block;
+    }
+    .brand .leaf {
+      display: inline-flex;
+      align-items: center;
+      font-size: inherit;
+    }
+    .topbar .title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .nav-item .ic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .bottomnav .bn-item .ic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 2px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-block {
+      width: 100%;
+    }
+    .btn-toggle-pwd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-box .sic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .empty-state .emoji {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      color: var(--forest-dark);
+      font-size: 0;
+    }
+    .welcome-hero {
+      position: relative;
+      text-align: center;
+      margin: 18px 0 26px;
+      padding: 18px 16px;
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .welcome-sprig {
+      position: absolute;
+      right: 12px;
+      bottom: -8px;
+      width: 96px;
+      height: 96px;
+      color: var(--forest);
+      opacity: 0.09;
+      pointer-events: none;
+    }
+    .welcome-sprig-left {
+      position: absolute;
+      left: 12px;
+      top: -6px;
+      width: 80px;
+      height: 80px;
+      color: var(--forest);
+      opacity: 0.07;
+      pointer-events: none;
+      transform: scaleX(-1) rotate(18deg);
+    }
+    .plant-marker > span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(45deg);
+    }
+    .plant-marker svg {
+      width: 19px;
+      height: 19px;
+      color: #fff;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .heading-ico {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .survey-refresh-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    #sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    #sync-pill-mobile-bar {
+      display: none;
+    }
+    @media (max-width: 1023px) {
+      #sync-pill-mobile-bar {
+        display: flex;
+        justify-content: flex-end;
+        padding: 6px 14px 0;
+      }
+      #sync-pill-mobile-bar:empty {
+        display: none;
+        padding: 0;
+      }
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: currentColor;
+    }
+    .auth-brand .leaf {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      filter: none;
+    }
+    .auth-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-sprig {
+      position: absolute;
+      right: -14px;
+      bottom: -14px;
+      width: 110px;
+      height: 110px;
+      color: var(--forest);
+      opacity: 0.06;
+      pointer-events: none;
+    }
+    .auth-alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .auth-alert .ico {
+      margin-top: 1px;
+    }
+    .hamburger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===== PREMIUM BOTANICAL RESEARCH UI REFINEMENT ===== */
+    :root {
+      --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+      --shadow-card: 0 1px 2px rgba(38, 48, 29, 0.04), 0 4px 14px rgba(38, 48, 29, 0.045);
+      --shadow-card-hover: 0 2px 6px rgba(38, 48, 29, 0.06), 0 10px 24px rgba(38, 48, 29, 0.065);
+    }
+
+    /* Editorial card polish */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    /* Sidebar visual identity */
+    .sidebar {
+      padding: 18px 14px 16px;
+      border-right: 1px solid var(--border);
+    }
+    .brand {
+      padding: 2px 6px 14px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+      min-width: 0;
+    }
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--forest-dark);
+    }
+    .brand-sub {
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 6px 10px 5px;
+    }
+    .nav-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      margin-bottom: 3px;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      position: relative;
+    }
+    .nav-item:hover {
+      background: var(--cream);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--olive);
+      border-color: var(--sage);
+      color: var(--forest-dark);
+      font-weight: 700;
+    }
+    .nav-item.active svg {
+      stroke-width: 2.1;
+    }
+    .nav-item.active::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--forest-dark);
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .sidebar-campus-box {
+      padding: 10px 11px 12px;
+      margin: 0 0 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    /* Bespoke botanical logo badge */
+    .eco-logo {
+      background: var(--olive);
+      border: 1px solid var(--sage);
+      color: var(--forest-dark);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(38, 48, 29, 0.08);
+    }
+
+    /* Icon medallions for cards & stats */
+    .ico-medallion {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--forest-dark);
+      flex-shrink: 0;
+    }
+    .ico-medallion.med-sage {
+      background: var(--olive);
+      border-color: var(--sage);
+      color: var(--forest-dark);
+    }
+    .ico-medallion.med-peach {
+      background: var(--peach);
+      border-color: var(--border);
+      color: var(--forest-dark);
+    }
+    .ico-medallion.med-sm {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card-head h3 {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      margin: 0 0 2px;
+    }
+    .card-head .sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--peach);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* Welcome / Surveys Hub editorial layout */
+    .welcome-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .welcome-hero {
+      position: relative;
+      text-align: left;
+      margin: 0 0 20px;
+      padding: 26px 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .welcome-hero-main {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+    }
+    .welcome-eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--forest);
+      margin-bottom: 4px;
+    }
+    .welcome-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1.1;
+      margin: 0 0 6px;
+    }
+    .welcome-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .welcome-metrics {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+    }
+    .hero-metric {
+      min-width: 96px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .hero-metric .hm-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--forest-dark);
+      line-height: 1.1;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    .hero-metric .hm-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .welcome-sprig {
+      position: absolute;
+      right: -12px;
+      bottom: -18px;
+      width: 175px;
+      height: 175px;
+      color: var(--forest);
+      opacity: 0.12;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .welcome-sprig-left {
+      display: none;
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .hub-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    /* Survey sub-cards */
+    .survey-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .survey-row-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .survey-row-card:hover {
+      border-color: var(--sage);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+    .survey-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .survey-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      flex-shrink: 0;
+    }
+    .survey-dot.team {
+      background: var(--forest);
+    }
+    .survey-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--text);
+    }
+    .survey-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 3px 0 0 16px;
+    }
+    .survey-row-card .meta-row {
+      margin: 8px 0 0 16px;
+      gap: 7px 10px;
+    }
+    .survey-row-card .meta-item {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .survey-row-card .meta-item .ico {
+      color: var(--forest);
+    }
+
+    /* Refined compact botanical empty state inside cards */
+    .hub-empty {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 18px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+    }
+    .hub-empty-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      color: var(--forest-dark);
+      flex-shrink: 0;
+    }
+    .hub-empty-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .hub-empty-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Create New Survey 2-col row & prominent button */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .input:focus, .select:focus, .ta:focus {
+      outline: none;
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(155, 177, 122, 0.28);
+    }
+    .btn {
+      font-weight: 600;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary {
+      box-shadow: 0 1px 2px rgba(38, 48, 29, 0.12);
+    }
+    .btn-primary:hover {
+      background: var(--forest-dark);
+      border-color: var(--forest-dark);
+      transform: translateY(-1px);
+    }
+    .btn-create-survey {
+      padding: 11px 18px;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* Active campus dashboard polish */
+    .page-head h2 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .page-head .sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .stat-card {
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .stat-card:hover {
+      border-color: var(--sage);
+      box-shadow: var(--shadow-card-hover);
+    }
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stat-card .label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .stat-card .value {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--cream);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--forest);
+    }
+    .recent-item {
+      padding: 10px 4px;
+    }
+    .recent-leaf-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      color: var(--forest-dark);
+      flex-shrink: 0;
+    }
+    .recent-count {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--olive);
+      color: var(--forest-dark);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* Auth header serif wordmark */
+    .auth-brand h1 {
+      font-family: var(--font-display);
+      letter-spacing: 0.08em;
+      font-size: 24px;
+    }
+    .topbar .title {
+      font-family: var(--font-display);
+      letter-spacing: 0.06em;
+    }
+    .auth-sprig {
+      width: 145px;
+      height: 145px;
+      opacity: 0.1;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1023px) {
+      .hub-grid {
+        grid-template-columns: 1fr;
+      }
+      .welcome-hero {
+        padding: 22px 20px;
+      }
+      .welcome-metrics {
+        width: 100%;
+      }
+      .hero-metric {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+    @media (max-width: 600px) {
+      .card {
+        padding: 16px 16px;
+      }
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .welcome-hero {
+        padding: 20px 16px;
+        gap: 16px;
+      }
+      .welcome-hero-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .welcome-title {
+        font-size: 23px;
+      }
+      .welcome-sprig {
+        width: 120px;
+        height: 120px;
+        opacity: 0.09;
+      }
+      .survey-row-card {
+        align-items: stretch;
+      }
+      .survey-row-card > .btn {
+        width: 100%;
+      }
+      .survey-sub,
+      .survey-row-card .meta-row {
+        margin-left: 0;
+      }
+      .page-head h2 {
+        font-size: 22px;
+      }
+      .card-head {
+        gap: 10px;
+      }
+      .card-head h3 {
+        font-size: 15px;
+      }
+    }
   </style>
 
 </head>
@@ -1947,6 +2794,7 @@
     <nav class="drawer" id="drawer"></nav>
     <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
       <div class="topbar" id="topbar"></div>
+      <div id="sync-pill-mobile-bar"></div>
       <main id="app"></main>
     </div>
   </div>
@@ -1956,16 +2804,65 @@
 
   <script>
     /* ===================== STATE ===================== */
+    /* ===================== SVG ICON SYSTEM ===================== */
+    const ICON_PATHS = {
+      'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+      'flag': '<path d="M4 22V4a1 1 0 0 1 1-1h11l-1.5 4.5L16 12H4"/>',
+      'sprout': '<path d="M7 20h10"/><path d="M12 20v-8"/><path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7Z"/><path d="M12 14c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6Z"/>',
+      'map': '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15"/><path d="M15 6v15"/>',
+      'records': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>',
+      'book': '<path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5v-13Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5v-13Z"/>',
+      'chart': '<path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/>',
+      'download': '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+      'history': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+      'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+      'file-spreadsheet': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M12 11v8"/>',
+      'eye': '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+      'eye-off': '<path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2"/><path d="M6.6 6.6A17.8 17.8 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="m2 2 20 20"/>',
+      'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+      'alert-triangle': '<path d="m10.3 3.9-8.1 14a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3l-8.1-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+      'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+      'menu': '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+      'more': '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
+      'user': '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+      'users': '<circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 5a3 3 0 0 1 0 6"/><path d="M18 19a5 5 0 0 0-2-4"/>',
+      'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+      'folder': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
+      'refresh': '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12A9 9 0 0 1 18.4 5.6L21 8"/><path d="M21 3v5h-5"/>',
+      'plus-circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>',
+      'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      'image': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+      'camera': '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/>',
+      'map-pin': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+      'edit': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      'help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/>',
+      'leaf': '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.8-5.4 5.1-6C9.5 14.5 12 13 13 12"/>',
+      'tree': '<path d="M12 22v-5"/><path d="M12 3a6 6 0 0 0-5.4 8.6A4 4 0 0 0 8 17h8a4 4 0 0 0 1.4-5.4A6 6 0 0 0 12 3Z"/>',
+      'palm': '<path d="M12 22c0-5 .5-9 1.5-12"/><path d="M13 10c-2-3-5.5-4-9-2 2.5.5 4.5 2 6 4"/><path d="M13 10c2-3 5.5-4 9-2-2.5.5-4.5 2-6 4"/><path d="M13 9.5C11 6 10 3.5 12 2c2 1.5 2 4 1 7.5"/>',
+      'arrow-right': '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
+    };
+    function icon(name, size = 16, cls = '') {
+      const p = ICON_PATHS[name] || ICON_PATHS.leaf;
+      return `<span class="ico${cls ? ' ' + cls : ''}" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
+    }
+    function ecoLogo(box = 32) {
+      const s = Math.round(box * 0.72);
+      return `<span class="eco-logo" style="width:${box}px;height:${box}px;" aria-hidden="true"><svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="16" r="14" stroke="#4E6338" stroke-opacity="0.35" stroke-width="1.1"/><path d="M16 26.5C16 21 15.6 15.8 16 10.2" stroke="#3B4D29" stroke-width="1.8" stroke-linecap="round"/><path d="M15.8 18.8C10.5 18.4 7.3 15 6.8 9.8C11.9 10.2 15.2 13.4 15.8 18.8Z" fill="#4E6338" stroke="#3B4D29" stroke-width="1.1" stroke-linejoin="round"/><path d="M15.4 18.2C12.9 15.8 10.8 13.6 8.8 11.8" stroke="#E4DFB6" stroke-width="0.9" stroke-linecap="round" stroke-opacity="0.85"/><path d="M16.2 15.6C16.6 10.4 19.9 7.2 25.1 6.7C24.7 11.9 21.4 15.2 16.2 15.6Z" fill="#9BB17A" stroke="#3B4D29" stroke-width="1.1" stroke-linejoin="round"/><path d="M16.6 15.1C19.1 12.6 21.1 10.5 23.1 8.8" stroke="#3B4D29" stroke-width="0.9" stroke-linecap="round" stroke-opacity="0.75"/><path d="M16 10.2C14.7 8.4 14.8 6.4 16 4.8C17.2 6.4 17.3 8.4 16 10.2Z" fill="#3B4D29"/></svg></span>`;
+    }
+    function ecoSprig(cls = 'welcome-sprig') {
+      return `<svg class="${cls}" viewBox="0 0 180 180" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 166C52 122 92 78 156 26"/><path d="M56 122c-20-3-34-15-40-36 21 2 35 14 40 36Z"/><path d="M54 119c-10-10-20-18-30-26" stroke-width="0.9"/><path d="M76 98c1-22 14-37 36-42-2 22-15 37-36 42Z"/><path d="M78 96c9-11 18-20 28-30" stroke-width="0.9"/><path d="M98 76c-17-3-29-14-33-31 17 2 29 13 33 31Z"/><path d="M96 74c-8-8-15-15-24-22" stroke-width="0.9"/><path d="M118 56c2-17 12-28 29-32-2 17-12 28-29 32Z"/><path d="M38 142c3-19 14-31 32-35-3 18-14 30-32 35Z"/><circle cx="156" cy="26" r="2.6" fill="currentColor" stroke="none"/></svg>`;
+    }
+
     const NAV_ITEMS = [
-      { id: 'dashboard', label: 'Dashboard', ic: '&#9635;' },
-      { id: 'areas', label: 'Survey Areas', ic: '&#9873;' },
-      { id: 'survey', label: 'Quick Survey', ic: '&#127793;' },
-      { id: 'map', label: 'Campus Map', ic: '&#128506;' },
-      { id: 'records', label: 'Plant Records', ic: '&#128220;' },
-      { id: 'knowledge', label: 'Plant Knowledge', ic: '&#128218;' },
-      { id: 'analytics', label: 'Analytics', ic: '&#128202;' },
-      { id: 'export', label: 'Export', ic: '&#11015;' },
-      { id: 'audit', label: 'Edit History', ic: '&#128221;' },
+      { id: 'dashboard', label: 'Dashboard', ic: icon('dashboard', 16) },
+      { id: 'areas', label: 'Survey Areas', ic: icon('flag', 16) },
+      { id: 'survey', label: 'Quick Survey', ic: icon('sprout', 16) },
+      { id: 'map', label: 'Campus Map', ic: icon('map', 16) },
+      { id: 'records', label: 'Plant Records', ic: icon('records', 16) },
+      { id: 'knowledge', label: 'Plant Knowledge', ic: icon('book', 16) },
+      { id: 'analytics', label: 'Analytics', ic: icon('chart', 16) },
+      { id: 'export', label: 'Export', ic: icon('download', 16) },
+      { id: 'audit', label: 'Edit History', ic: icon('history', 16) },
     ];
     const BOTTOM_ITEMS = ['dashboard', 'survey', 'records', 'more'];
 
@@ -2365,7 +3262,7 @@
     `).join('')}
     ${matches.length === 0 ? `<div class="suggestion-item"><span class="muted small">No match in the plant database.</span></div>` : ''}
     <div class="suggestion-item" style="cursor:pointer;background:var(--forest-light);" onclick="selectManualPlant(state.surveySearch)">
-      <div><div class="sname" style="color:var(--forest-dark);">&#9997;&#65039; Enter &ldquo;${esc(value.trim())}&rdquo; manually</div><div class="sci">Use this name as a manually identified plant</div></div>
+      <div><div class="sname" style="color:var(--forest-dark);">${icon('edit', 14)} Enter &ldquo;${esc(value.trim())}&rdquo; manually</div><div class="sci">Use this name as a manually identified plant</div></div>
       <span class="badge badge-forest">Manual</span>
     </div>
   </div>`;
@@ -2412,11 +3309,11 @@
       if (!inp) return;
       if (inp.type === 'password') {
         inp.type = 'text';
-        btnEl.innerHTML = '&#128065;&#xFE0E;';
+        btnEl.innerHTML = icon('eye-off', 16);
         btnEl.setAttribute('aria-label', 'Hide password');
       } else {
         inp.type = 'password';
-        btnEl.innerHTML = '&#128064;';
+        btnEl.innerHTML = icon('eye', 16);
         btnEl.setAttribute('aria-label', 'Show password');
       }
     }
@@ -2695,25 +3592,25 @@
       return `
   <div class="auth-wrap">
     <div class="auth-brand">
-      <div class="leaf">&#127807;</div>
+      <div class="leaf">${ecoLogo(58)}</div>
       <h1>ECOTRACE</h1>
       <p>Campus Biodiversity &amp; Plant Survey Platform</p>
     </div>
 
-    <div class="auth-card">
+    <div class="auth-card">${ecoSprig("auth-sprig")}
       <div class="auth-title">Student Sign In</div>
       <div class="auth-sub">Enter your student credentials to access your surveys.</div>
 
       ${state.authSuccess ? `
         <div class="auth-alert success">
-          <span>&#10003;</span>
+          ${icon('check-circle', 16)}
           <div>${esc(state.authSuccess)}</div>
         </div>
       ` : ''}
 
       ${state.authError ? `
         <div class="auth-alert danger">
-          <span>&#9888;</span>
+          ${icon('alert-triangle', 16)}
           <div>${esc(state.authError)}</div>
         </div>
       ` : ''}
@@ -2728,7 +3625,7 @@
           <label class="field-label" for="auth-login-password">Password <span class="req">*</span></label>
           <div class="pwd-wrap">
             <input class="input" type="password" id="auth-login-password" placeholder="••••••••" autocomplete="current-password" required>
-            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('auth-login-password', this)" title="Show/hide password">&#128065;&#xFE0E;</button>
+            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('auth-login-password', this)" title="Show/hide password">${icon('eye', 16)}</button>
           </div>
         </div>
 
@@ -2756,18 +3653,18 @@
       return `
   <div class="auth-wrap">
     <div class="auth-brand">
-      <div class="leaf">&#127807;</div>
+      <div class="leaf">${ecoLogo(58)}</div>
       <h1>ECOTRACE</h1>
       <p>Student Account Registration</p>
     </div>
 
-    <div class="auth-card">
+    <div class="auth-card">${ecoSprig("auth-sprig")}
       <div class="auth-title">Create Student Account</div>
       <div class="auth-sub">Set up your personal workspace for campus plant surveys.</div>
 
       ${state.authError ? `
         <div class="auth-alert danger">
-          <span>&#9888;</span>
+          ${icon('alert-triangle', 16)}
           <div>${esc(state.authError)}</div>
         </div>
       ` : ''}
@@ -2793,7 +3690,7 @@
           <label class="field-label" for="reg-password">Password <span class="req">*</span></label>
           <div class="pwd-wrap">
             <input class="input" type="password" id="reg-password" placeholder="At least 6 characters" autocomplete="new-password" required minlength="6">
-            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reg-password', this)" title="Show/hide password">&#128065;&#xFE0E;</button>
+            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reg-password', this)" title="Show/hide password">${icon('eye', 16)}</button>
           </div>
         </div>
 
@@ -2801,7 +3698,7 @@
           <label class="field-label" for="reg-confirm">Confirm Password <span class="req">*</span></label>
           <div class="pwd-wrap">
             <input class="input" type="password" id="reg-confirm" placeholder="Re-enter password" autocomplete="new-password" required minlength="6">
-            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reg-confirm', this)" title="Show/hide password">&#128065;&#xFE0E;</button>
+            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reg-confirm', this)" title="Show/hide password">${icon('eye', 16)}</button>
           </div>
         </div>
 
@@ -2822,18 +3719,18 @@
       return `
   <div class="auth-wrap">
     <div class="auth-brand">
-      <div class="leaf">&#127807;</div>
+      <div class="leaf">${ecoLogo(58)}</div>
       <h1>ECOTRACE</h1>
       <p>Password Recovery</p>
     </div>
 
-    <div class="auth-card">
+    <div class="auth-card">${ecoSprig("auth-sprig")}
       <div class="auth-title">Reset Password</div>
       <div class="auth-sub">Verify your student email and USN to choose a new password.</div>
 
       ${state.authError ? `
         <div class="auth-alert danger">
-          <span>&#9888;</span>
+          ${icon('alert-triangle', 16)}
           <div>${esc(state.authError)}</div>
         </div>
       ` : ''}
@@ -2853,7 +3750,7 @@
           <label class="field-label" for="reset-pass">New Password <span class="req">*</span></label>
           <div class="pwd-wrap">
             <input class="input" type="password" id="reset-pass" placeholder="At least 6 characters" required minlength="6">
-            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reset-pass', this)" title="Show/hide password">&#128065;&#xFE0E;</button>
+            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reset-pass', this)" title="Show/hide password">${icon('eye', 16)}</button>
           </div>
         </div>
 
@@ -2861,7 +3758,7 @@
           <label class="field-label" for="reset-confirm">Confirm New Password <span class="req">*</span></label>
           <div class="pwd-wrap">
             <input class="input" type="password" id="reset-confirm" placeholder="Re-enter new password" required minlength="6">
-            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reset-confirm', this)" title="Show/hide password">&#128065;&#xFE0E;</button>
+            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('reset-confirm', this)" title="Show/hide password">${icon('eye', 16)}</button>
           </div>
         </div>
 
@@ -2888,13 +3785,14 @@
       const u = state.currentUser;
       const initials = getInitials(u.fullName || u.usn || 'S');
       el.innerHTML = `
-    <div class="brand"><span class="leaf">&#127807;</span> ECOTRACE</div>
-    ${c ? `<div style="padding:8px 10px 14px;border-bottom:1px solid var(--border);margin-bottom:10px;">
-        <div style="font-size:12.5px;font-weight:700;color:var(--text);">${esc(c.campusName)}</div>
-        <div class="small muted">${esc(c.collegeName)}</div>
-        <button class="btn btn-ghost btn-sm mt-8" style="width:100%;" onclick="switchCampus()">Switch campus</button>
+    <div class="brand"><span class="leaf">${ecoLogo(34)}</span><div class="brand-copy"><span class="brand-wordmark">ECOTRACE</span><span class="brand-sub">Biodiversity Survey</span></div></div>
+    ${c ? `<div class="sidebar-campus-box">
+        <div style="font-size:12.5px;font-weight:700;color:var(--text);line-height:1.25;">${esc(c.campusName)}</div>
+        <div class="small muted" style="margin-top:2px;font-size:11px;line-height:1.3;">${esc(c.collegeName)}</div>
+        <button class="btn btn-ghost btn-sm mt-8" style="width:100%;border:1px solid var(--border);background:var(--surface);" onclick="switchCampus()">Switch campus</button>
       </div>` : ''}
-    ${NAV_ITEMS.map(n => `<button class="nav-item ${state.view === n.id ? 'active' : ''}" onclick="navigate('${n.id}')"><span class="ic">${n.ic}</span>${n.label}</button>`).join('')}
+    <div class="nav-section-label">Workspace</div>
+    ${NAV_ITEMS.map(n => `<button class="nav-item ${state.view === n.id ? 'active' : ''}" onclick="navigate('${n.id}')"><span class="ic">${n.ic}</span><span>${n.label}</span></button>`).join('')}
 
     <div class="sidebar-user-card">
       <div style="display:flex;align-items:center;gap:8px;">
@@ -2908,7 +3806,7 @@
         </div>
       </div>
       <button class="btn btn-ghost btn-sm mt-8" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);" onclick="logout()">
-        <span>&#x21AA;</span> Sign Out
+        ${icon('log-out', 14)} Sign Out
       </button>
     </div>
 
@@ -2929,8 +3827,8 @@
       const u = state.currentUser;
       const initials = getInitials(u.fullName || u.usn || 'S');
       el.innerHTML = `
-    <button class="hamburger" onclick="openDrawer()">&#9776;</button>
-    <div class="title">&#127807; ECOTRACE</div>
+    <button class="hamburger" onclick="openDrawer()" aria-label="Open menu">${icon('menu', 20)}</button>
+    <div class="title">${ecoLogo(28)} ECOTRACE</div>
     <div class="status-pill ${state.online ? '' : 'offline'}"><span class="status-dot"></span>${state.online ? 'Online' : 'Offline'}</div>
     <button class="btn btn-ghost" onclick="openDrawer()" style="padding:4px 8px;display:flex;align-items:center;gap:6px;border:none;" title="Account Menu">
       <div style="width:26px;height:26px;border-radius:50%;background:var(--forest);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;">${esc(initials)}</div>
@@ -2953,7 +3851,7 @@
       el.className = 'drawer' + (state.drawerOpen ? ' open' : '');
       overlay.className = 'drawer-overlay' + (state.drawerOpen ? ' open' : '');
       el.innerHTML = `
-    <div class="brand"><span class="leaf">&#127807;</span> ECOTRACE</div>
+    <div class="brand"><span class="leaf">${ecoLogo(32)}</span><div class="brand-copy"><span class="brand-wordmark">ECOTRACE</span><span class="brand-sub">Biodiversity Survey</span></div></div>
     <div style="padding:10px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;">
       <div style="display:flex;align-items:center;gap:8px;">
         <div style="width:32px;height:32px;border-radius:50%;background:var(--forest);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;">${esc(initials)}</div>
@@ -2982,7 +3880,7 @@
         return;
       }
       el.style.display = '';
-      const map = { dashboard: { ic: '&#9635;', label: 'Dashboard' }, survey: { ic: '&#127793;', label: 'Survey' }, records: { ic: '&#128220;', label: 'Records' }, more: { ic: '&#8942;', label: 'More' } };
+      const map = { dashboard: { ic: icon('dashboard', 18), label: 'Dashboard' }, survey: { ic: icon('sprout', 18), label: 'Survey' }, records: { ic: icon('records', 18), label: 'Records' }, more: { ic: icon('more', 18), label: 'More' } };
       el.innerHTML = BOTTOM_ITEMS.map(id => {
         const active = id === 'more' ? ['knowledge', 'analytics', 'export', 'areas'].includes(state.view) : state.view === id;
         const m = map[id];
@@ -3052,24 +3950,25 @@
       const plantsN = c.totalPlantCount !== undefined ? c.totalPlantCount : '—';
       const createdText = c.createdAt ? fmtDate(c.createdAt) : 'Earlier';
       return `
-        <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div class="survey-row-card">
           <div style="min-width:0;flex:1;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-weight:700;font-size:14.5px;color:var(--text);">${esc(c.campusName || 'Unnamed Campus')}</span>
+            <div class="survey-title-line">
+              <span class="survey-dot ${isShared ? 'team' : ''}" aria-hidden="true"></span>
+              <span class="survey-title">${esc(c.campusName || 'Unnamed Campus')}</span>
               ${isShared ? `<span class="badge badge-forest" style="font-size:10.5px;">Team Survey</span>` : `<span class="badge badge-good" style="font-size:10.5px;">My Survey</span>`}
             </div>
-            <div class="small muted" style="margin-top:2px;">
+            <div class="survey-sub">
               ${esc(c.collegeName || 'College not specified')}${c.city ? ' &middot; ' + esc(c.city) : ''}${c.surveyName ? ' &middot; ' + esc(c.surveyName) : ''}
             </div>
-            <div class="small muted" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:10px;">
-              <span>&#128100; ${esc(c.surveyorName || 'Team member')}</span>
-              <span>&#128197; ${esc(createdText)}</span>
-              <span>&#9873; ${areasN} area${areasN === 1 ? '' : 's'}</span>
-              <span>&#128220; ${obsN} obs</span>
-              <span>&#127793; ${plantsN} plants</span>
+            <div class="small muted meta-row">
+              <span class="meta-item">${icon('user', 12)} ${esc(c.surveyorName || 'Team member')}</span>
+              <span class="meta-item">${icon('calendar', 12)} ${esc(createdText)}</span>
+              <span class="meta-item">${icon('flag', 12)} ${areasN} area${areasN === 1 ? '' : 's'}</span>
+              <span class="meta-item">${icon('records', 12)} ${obsN} obs</span>
+              <span class="meta-item">${icon('sprout', 12)} ${plantsN} plants</span>
             </div>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="openCampus('${esc(c.id)}', 'dashboard')">${isShared ? 'Open Shared Survey' : 'Open'}</button>
+          <button class="btn btn-primary btn-sm" onclick="openCampus('${esc(c.id)}', 'dashboard')">${isShared ? 'Open Survey' : 'Open'} ${icon('arrow-right', 14)}</button>
         </div>
       `;
     }
@@ -3100,74 +3999,122 @@
       const sharedSurveys = validCampuses.filter(c => !uid || c.ownerId !== uid);
 
       return `
-  <div style="max-width:720px;margin:0 auto;">
-    <div style="text-align:center;margin:18px 0 26px;">
-      <div style="font-size:36px;">&#127807;</div>
-      <h1 style="font-size:22px;">ECOTRACE</h1>
-      <p class="muted">A field survey tool for recording and mapping plant biodiversity across any college campus.</p>
-    </div>
-
-    <div class="card mb-8" style="margin-bottom:18px;">
-      <div class="flex-between mb-8">
+  <div class="welcome-shell">
+    <div class="welcome-hero">
+      ${ecoSprig('welcome-sprig')}
+      <div class="welcome-hero-main">
+        ${ecoLogo(58)}
         <div>
-          <h3 style="margin-bottom:2px;">&#128193; My Surveys</h3>
-          <div class="small muted">Surveys created by your account</div>
+          <div class="welcome-eyebrow">Campus Biodiversity Platform</div>
+          <h1 class="welcome-title">ECOTRACE</h1>
+          <p class="welcome-desc">Document, map, and analyze campus flora with field-ready accuracy across every survey area.</p>
         </div>
-        <span class="badge badge-muted">${mySurveys.length}</span>
       </div>
-      ${mySurveys.length === 0
-        ? `<p class="small muted" style="padding:8px 0;">You haven&apos;t created your own survey yet. Create one below or open a Shared Survey.</p>`
-        : mySurveys.map(c => renderSurveyCardRow(c, false)).join('')}
+      <div class="welcome-metrics">
+        <div class="hero-metric"><div class="hm-val">${mySurveys.length}</div><div class="hm-lbl">My Surveys</div></div>
+        <div class="hero-metric"><div class="hm-val">${sharedSurveys.length}</div><div class="hm-lbl">Shared</div></div>
+        <div class="hero-metric"><div class="hm-val">${validCampuses.length}</div><div class="hm-lbl">Total</div></div>
+      </div>
     </div>
 
-    <div class="card mb-8" style="margin-bottom:18px;">
-      <div class="flex-between mb-8">
-        <div>
-          <h3 style="margin-bottom:2px;">&#129309; Shared / Team Surveys</h3>
-          <div class="small muted">Existing surveys from teammates &amp; the shared campus database</div>
+    <div class="hub-grid">
+      <div class="hub-col">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="ico-medallion">${icon('folder', 19)}</span>
+              <div>
+                <h3>My Surveys</h3>
+                <div class="sub">Surveys created &amp; owned by your account</div>
+              </div>
+            </div>
+            <span class="count-pill">${mySurveys.length}</span>
+          </div>
+          ${mySurveys.length === 0
+            ? `<div class="hub-empty">
+                <span class="hub-empty-ico">${icon('sprout', 20)}</span>
+                <div>
+                  <div class="hub-empty-title">No personal surveys yet</div>
+                  <div class="hub-empty-desc">Use <strong>Create New Survey</strong> to begin cataloging your campus, or open a shared team survey below.</div>
+                </div>
+              </div>`
+            : `<div class="survey-list">${mySurveys.map(c => renderSurveyCardRow(c, false)).join('')}</div>`}
         </div>
-        <button class="btn btn-ghost btn-sm" style="border:1px solid var(--border);" onclick="refreshSharedSurveys()">&#8635; Refresh</button>
-      </div>
-      ${sharedSurveys.length === 0
-        ? `<p class="small muted" style="padding:8px 0;">No shared team surveys found yet. Click Refresh if teammates recently added surveys.</p>`
-        : sharedSurveys.map(c => renderSurveyCardRow(c, true)).join('')}
-    </div>
 
-    <div class="card">
-      <h3 class="mb-8">&#10133; Create New Survey</h3>
-      <div class="field">
-        <label class="field-label">College / Institution Name <span class="req">*</span></label>
-        <input class="input" id="f-college" placeholder="e.g. GSSS Institute of Engineering and Technology">
-      </div>
-      <div class="field">
-        <label class="field-label">Campus Name <span class="req">*</span></label>
-        <input class="input" id="f-campus" placeholder="e.g. Main Campus">
-      </div>
-      <div class="field">
-        <label class="field-label">City</label>
-        <input class="input" id="f-city" placeholder="e.g. Mysuru">
-      </div>
-      <div class="field">
-        <label class="field-label">Survey Name <span class="req">*</span></label>
-        <input class="input" id="f-survey" placeholder="e.g. Campus Biodiversity Survey 2026">
-      </div>
-      <div class="field">
-        <label class="field-label">Survey Team / Surveyor Name</label>
-        <input class="input" id="f-surveyor" placeholder="Your name" value="${esc(state.viewerName)}">
-      </div>
-      <button class="btn btn-primary btn-block" onclick="createCampus()">Create Survey</button>
-      <p class="small muted mt-8">Works for any college or university &mdash; each survey's data stays separate.</p>
-    </div>
-
-    <div class="card" style="margin-top:18px;">
-      <div class="flex-between">
-        <div>
-          <h3 style="font-size:14px;margin-bottom:2px;">&#128269; Claim Unlinked Legacy Surveys</h3>
-          <p class="small muted">If you created a survey before student accounts were enabled, link ownership to your account.</p>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="ico-medallion med-peach">${icon('users', 19)}</span>
+              <div>
+                <h3>Shared / Team Surveys</h3>
+                <div class="sub">Collaborative surveys from your campus team</div>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm survey-refresh-btn" style="border:1px solid var(--border);background:var(--bg);" onclick="refreshSharedSurveys()">${icon('refresh', 14)} Refresh</button>
+          </div>
+          ${sharedSurveys.length === 0
+            ? `<div class="hub-empty">
+                <span class="hub-empty-ico">${icon('users', 20)}</span>
+                <div>
+                  <div class="hub-empty-title">No shared surveys found</div>
+                  <div class="hub-empty-desc">When teammates publish a campus survey, it will appear here. Tap <strong>Refresh</strong> to check for updates.</div>
+                </div>
+              </div>`
+            : `<div class="survey-list">${sharedSurveys.map(c => renderSurveyCardRow(c, true)).join('')}</div>`}
         </div>
-        <button class="btn btn-ghost btn-sm" style="border:1px solid var(--border);" onclick="checkLegacySurveys()">Check</button>
       </div>
-      <div id="legacy-surveys-container"></div>
+
+      <div class="hub-col">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="ico-medallion med-sage">${icon('plus-circle', 19)}</span>
+              <div>
+                <h3>Create New Survey</h3>
+                <div class="sub">Initialize a separate biodiversity record set</div>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="f-college">College / Institution Name <span class="req">*</span></label>
+            <input class="input" id="f-college" placeholder="e.g. GSSS Institute of Engineering and Technology">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label class="field-label" for="f-campus">Campus Name <span class="req">*</span></label>
+              <input class="input" id="f-campus" placeholder="e.g. Main Campus">
+            </div>
+            <div class="field">
+              <label class="field-label" for="f-city">City</label>
+              <input class="input" id="f-city" placeholder="e.g. Mysuru">
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="f-survey">Survey Name <span class="req">*</span></label>
+            <input class="input" id="f-survey" placeholder="e.g. Campus Biodiversity Survey 2026">
+          </div>
+          <div class="field">
+            <label class="field-label" for="f-surveyor">Survey Team / Surveyor Name</label>
+            <input class="input" id="f-surveyor" placeholder="Your name" value="${esc(state.viewerName)}">
+          </div>
+          <button class="btn btn-primary btn-block btn-create-survey" onclick="createCampus()">${icon('plus-circle', 16)} Create Survey</button>
+          <p class="small muted mt-8" style="text-align:center;">Works for any college or university &mdash; each survey&apos;s data stays separate.</p>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="gap:12px;align-items:center;">
+            <div class="card-head-left">
+              <span class="ico-medallion med-sm">${icon('search', 15)}</span>
+              <div>
+                <h3 style="font-family:var(--font-display);font-size:14.5px;margin-bottom:2px;">Claim Unlinked Legacy Surveys</h3>
+                <p class="small muted" style="line-height:1.35;">Link older surveys created before student accounts were enabled.</p>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm survey-refresh-btn" style="border:1px solid var(--border);background:var(--bg);" onclick="checkLegacySurveys()">Check</button>
+          </div>
+          <div id="legacy-surveys-container"></div>
+        </div>
+      </div>
     </div>
   </div>`;
     }
@@ -3247,14 +4194,14 @@
   </div>
 
   <div class="card mb-8" style="margin-bottom:18px;">
-    <div class="flex-between mb-8"><h3 style="font-size:14px;">Survey Coverage</h3><span style="font-weight:700;color:var(--forest-dark);">${coveragePct()}%</span></div>
+    <div class="flex-between mb-8" style="gap:12px;"><h3 style="font-size:14px;">Survey Coverage</h3><span style="font-weight:700;color:var(--forest-dark);">${coveragePct()}%</span></div>
     <div class="progress-outer"><div class="progress-inner" style="width:${coveragePct()}%;"></div></div>
     <div class="small muted mt-8">${areas.filter(a => a.status === 'complete').length} of ${areas.length} areas marked complete</div>
   </div>
 
   ${areas.length === 0 ? `
     <div class="empty-state">
-      <div class="emoji">&#127793;</div>
+      <div class="emoji">${icon('sprout', 28)}</div>
       <h3>No survey areas yet</h3>
       <p>Break the campus into zones like Main Block, Garden, Hostel or Sports Ground.</p>
       <button class="btn btn-primary mt-8" onclick="openModal('addArea')">Add your first area</button>
@@ -3371,7 +4318,7 @@
       <div class="sub">Explore the campus, place plants precisely, and edit mapped observations.</div>
     </div>
     <div class="map-action-row">
-      <button class="btn" onclick="openModal('campusMap')">&#128444; Upload site map</button>
+      <button class="btn" onclick="openModal('campusMap')">${icon('image', 16)} Upload site map</button>
       <button class="btn btn-primary" onclick="startMapPlantPlacement()">&#43; Add Plant</button>
     </div>
   </div>
@@ -3410,8 +4357,8 @@
             <label class="field-label">Plant <span class="req">*</span></label>
             <select class="select" id="map-plant-id" onchange="document.getElementById('map-manual-box').style.display=this.value==='__manual__'?'block':'none';document.getElementById('map-unknown-box').style.display=this.value==='__unknown__'?'block':'none';">
               <option value="">Select plant...</option>
-              <option value="__manual__">&#9997;&#65039; Enter plant name manually...</option>
-              <option value="__unknown__">&#10067; Unknown / Identification Pending</option>
+              <option value="__manual__">Enter plant name manually...</option>
+              <option value="__unknown__">Unknown / Identification Pending</option>
               ${state.plantMaster.map(p => `
                 <option value="${p.id}">${esc(p.commonName)}${p.scientificName ? ' — ' + esc(p.scientificName) : ''}</option>
               `).join('')}
@@ -3454,7 +4401,7 @@
                 <img src="${esc(state.mapPhoto.url)}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;">
                 <span style="position:absolute;bottom:7px;left:7px;right:7px;background:rgba(0,0,0,.58);color:#fff;border-radius:7px;padding:5px 7px;font-size:11px;text-align:center;">Click to replace photo</span>
               ` : `
-                <span style="font-size:24px;">&#128247;</span><span>Take / upload actual tree photo</span>
+                ${icon('camera', 22)}<span>Take / upload actual tree photo</span>
               `}
               <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadMapPlantPhoto(event)">
             </label>
@@ -3520,7 +4467,7 @@
 
       <div class="card">
         <h3 style="font-size:14px;">Campus location</h3>
-        <div class="small muted mt-8">&#128205; ${esc(c?.campusName || 'Campus')} &middot; ${esc(c?.city || 'Mysuru')}</div>
+        <div class="small muted mt-8">${icon('map-pin', 13)} ${esc(c?.campusName || 'Campus')} &middot; ${esc(c?.city || 'Mysuru')}</div>
         <div class="small muted mt-8">Map data © OpenStreetMap contributors.</div>
       </div>
     </div>
@@ -3547,7 +4494,7 @@
 
     function createPlantMapIcon(plant, photoUrl) {
       const type = (plant && plant.plantType || 'Tree').toLowerCase();
-      const symbol = type === 'palm' ? '🌴' : (type === 'shrub' ? '🌿' : (type === 'herb' ? '🌱' : (type === 'climber' ? '🌿' : '🌳')));
+      const symbol = type === 'palm' ? icon('palm', 20) : (type === 'shrub' ? icon('leaf', 20) : (type === 'herb' ? icon('sprout', 20) : (type === 'climber' ? icon('leaf', 20) : icon('tree', 20))));
       const safePhoto = photoUrl ? String(photoUrl).replace(/&/g, '&amp;').replace(/"/g, '&quot;') : '';
       return L.divIcon({
         className: 'map-marker-wrap',
@@ -3872,8 +4819,8 @@
       return `<div class="modal-head"><div><h3>Edit Plant Observation</h3><div class="small muted">${esc(dispName)}</div></div><button class="modal-close" onclick="closeModal()">&times;</button></div>
   <div class="field"><label class="field-label">Plant</label>
     <select class="select" id="edit-plant" onchange="document.getElementById('edit-manual-box').style.display=this.value==='__manual__'?'block':'none';document.getElementById('edit-unknown-box').style.display=this.value==='__unknown__'?'block':'none';">
-      <option value="__manual__" ${selectVal === '__manual__' ? 'selected' : ''}>&#9997;&#65039; Manual plant entry</option>
-      <option value="__unknown__" ${selectVal === '__unknown__' ? 'selected' : ''}>&#10067; Unknown / pending identification</option>
+      <option value="__manual__" ${selectVal === '__manual__' ? 'selected' : ''}>Manual plant entry</option>
+      <option value="__unknown__" ${selectVal === '__unknown__' ? 'selected' : ''}>Unknown / pending identification</option>
       ${state.plantMaster.map(x => `<option value="${x.id}" ${selectVal === x.id ? 'selected' : ''}>${esc(x.commonName)} — ${esc(x.scientificName || '')}</option>`).join('')}
     </select>
   </div>
@@ -4025,7 +4972,7 @@
     function renderAudit() {
       const logs = (state.auditLogs || []).slice().sort((a, b) => b.at - a.at);
       return `<div class="page-head"><div><h2>Edit History</h2><div class="sub">Every edit, location change and deletion is recorded for traceability.</div></div></div>
-  <div class="card">${logs.length ? `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>User</th></tr></thead><tbody>${logs.map(l => `<tr><td class="small">${fmtDate(l.at)}</td><td><span class="badge badge-muted">${esc(l.action)}</span></td><td class="small">${esc(l.recordId || '—')}</td><td class="small">${esc(l.surveyor || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div class="emoji">&#128221;</div><h3>No changes recorded yet</h3><p>Edits and map movements will appear here.</p></div>`}</div>`;
+  <div class="card">${logs.length ? `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>User</th></tr></thead><tbody>${logs.map(l => `<tr><td class="small">${fmtDate(l.at)}</td><td><span class="badge badge-muted">${esc(l.action)}</span></td><td class="small">${esc(l.recordId || '—')}</td><td class="small">${esc(l.surveyor || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div class="emoji">${icon('history', 28)}</div><h3>No changes recorded yet</h3><p>Edits and map movements will appear here.</p></div>`}</div>`;
     }
 
     /* ===================== DASHBOARD ===================== */
@@ -4035,37 +4982,37 @@
       const recent = [...state.observations].sort((a, b) => (b.surveyDate || 0) - (a.surveyDate || 0)).slice(0, 6);
       return `
   <div class="page-head">
-    <div><h2>${c ? esc(c.surveyName) : 'Dashboard'}</h2><div class="sub">${c ? esc(c.collegeName) + ' &middot; ' + esc(c.campusName) + (c.city ? (' &middot; ' + esc(c.city)) : '') : ''}</div></div>
-    <button class="btn btn-primary" onclick="navigate('survey')">+ Record Plant</button>
+    <div><h2>${c ? esc(c.surveyName) : 'Dashboard'}</h2><div class="sub">${icon('map-pin', 14)}<span>${c ? esc(c.collegeName) + ' &middot; ' + esc(c.campusName) + (c.city ? (' &middot; ' + esc(c.city)) : '') : ''}</span></div></div>
+    <button class="btn btn-primary" onclick="navigate('survey')">${icon('plus-circle', 16)} Record Plant</button>
   </div>
 
-  <div class="grid grid-4 mb-8" style="margin-bottom:18px;">
-    <div class="card stat-card"><div class="label">Total Plants</div><div class="value">${totalPlants()}</div></div>
-    <div class="card stat-card"><div class="label">Species</div><div class="value">${speciesCount()}</div></div>
-    <div class="card stat-card"><div class="label">Survey Areas</div><div class="value">${state.areas.length}</div></div>
-    <div class="card stat-card"><div class="label">Coverage</div><div class="value">${coveragePct()}%</div></div>
+  <div class="grid grid-4 mb-8" style="margin-bottom:20px;">
+    <div class="card stat-card"><div class="stat-top"><div class="label">Total Plants</div><span class="ico-medallion med-sm med-sage">${icon('leaf', 15)}</span></div><div class="value">${totalPlants()}</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="label">Species</div><span class="ico-medallion med-sm">${icon('sprout', 15)}</span></div><div class="value">${speciesCount()}</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="label">Survey Areas</div><span class="ico-medallion med-sm med-peach">${icon('flag', 15)}</span></div><div class="value">${state.areas.length}</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="label">Coverage</div><span class="ico-medallion med-sm">${icon('chart', 15)}</span></div><div class="value">${coveragePct()}%</div></div>
   </div>
 
   ${state.observations.length === 0 ? `
     <div class="empty-state">
-      <div class="emoji">&#127793;</div>
+      <div class="emoji">${icon('sprout', 28)}</div>
       <h3>No plants recorded yet</h3>
       <p>Start your campus survey by adding your first plant observation.</p>
       <button class="btn btn-primary mt-8" onclick="navigate('survey')">Add Plant</button>
     </div>` : `
   <div class="grid grid-2">
     <div class="card">
-      <h3 class="mb-8" style="font-size:14px;">Plants by Species</h3>
+      <h3 class="heading-ico mb-8" style="font-family:var(--font-display);font-size:15.5px;">${icon('sprout', 16)} Plants by Species</h3>
       ${sTotals.slice(0, 6).map(s => barRow(s.name, s.total, sTotals[0].total)).join('') || '<p class="muted small">No data yet.</p>'}
     </div>
     <div class="card">
-      <h3 class="mb-8" style="font-size:14px;">Plants by Survey Area</h3>
+      <h3 class="heading-ico mb-8" style="font-family:var(--font-display);font-size:15.5px;">${icon('flag', 16)} Plants by Survey Area</h3>
       ${state.areas.map(a => ({ name: a.name, val: areaObsCount(a.id) })).sort((a, b) => b.val - a.val).slice(0, 6).map(a => barRow(a.name, a.val, Math.max(1, ...state.areas.map(x => areaObsCount(x.id))))).join('') || '<p class="muted small">No areas yet.</p>'}
     </div>
   </div>
 
   <div class="card mt-16">
-    <h3 class="mb-8" style="font-size:14px;">Recently Added</h3>
+    <h3 class="heading-ico mb-8" style="font-family:var(--font-display);font-size:15.5px;">${icon('history', 16)} Recently Added</h3>
     ${recent.map(o => recentLine(o)).join('') || '<p class="muted small">Nothing recorded yet.</p>'}
   </div>`}
   `;
@@ -4077,7 +5024,7 @@
     function recentLine(o) {
       const name = o.plantId ? (plantById(o.plantId) ? plantById(o.plantId).commonName : o.plantNameSnapshot) : (o.unknownLabel || 'Unknown plant');
       const area = areaById(o.areaId);
-      return `<div class="recent-item"><div class="recent-left"><span>&#127807;</span><span>${esc(name)}</span></div><div class="flex gap-8"><span class="recent-count">+${o.count}</span><span class="small muted">${area ? esc(area.name) : '&mdash;'}</span></div></div>`;
+      return `<div class="recent-item"><div class="recent-left" style="gap:10px;"><span class="recent-leaf-badge">${icon('leaf', 14)}</span><span style="font-weight:600;color:var(--text);">${esc(name)}</span></div><div class="flex gap-8"><span class="recent-count">+${o.count}</span><span class="small muted">${area ? esc(area.name) : '&mdash;'}</span></div></div>`;
     }
 
     /* ===================== QUICK SURVEY ===================== */
@@ -4098,7 +5045,7 @@
   <div class="page-head"><div><h2>Quick Plant Survey</h2><div class="sub">Find a plant, add the count, save &mdash; in under a minute.</div></div></div>
 
   <div class="area-banner">
-    <div><div class="lbl">Current Survey Area</div><div class="name">&#128205; ${area ? esc(area.name) : 'No area selected'}</div></div>
+    <div><div class="lbl">Current Survey Area</div><div class="name heading-ico">${icon('map-pin', 15)} ${area ? esc(area.name) : 'No area selected'}</div></div>
     <select class="select" style="width:auto;" onchange="setCurrentArea(this.value); render();">
       <option value="">Select area&hellip;</option>
       ${state.areas.map(a => `<option value="${a.id}" ${state.currentAreaId === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
@@ -4109,7 +5056,7 @@
 
   ${state.selectedPlantForCount ? renderCountingPanel() : `
     <div class="search-box">
-      <span class="sic">&#128269;</span>
+      <span class="sic">${icon('search', 15)}</span>
       <input class="input" placeholder="Search plant by common, local or scientific name&hellip;" value="${esc(state.surveySearch)}" oninput="updateSurveySearch(this.value)" autofocus>
     </div>
     <div id="survey-search-results">${q.length > 0 ? `
@@ -4122,13 +5069,13 @@
         `).join('')}
         ${matches.length === 0 ? `<div class="suggestion-item"><span class="muted small">No match in the plant database.</span></div>` : ''}
         <div class="suggestion-item" style="cursor:pointer;background:var(--forest-light);" onclick="selectManualPlant(state.surveySearch)">
-          <div><div class="sname" style="color:var(--forest-dark);">&#9997;&#65039; Enter &ldquo;${esc(state.surveySearch.trim())}&rdquo; manually</div><div class="sci">Use this name as a manually identified plant</div></div>
+          <div><div class="sname" style="color:var(--forest-dark);">${icon('edit', 14)} Enter &ldquo;${esc(state.surveySearch.trim())}&rdquo; manually</div><div class="sci">Use this name as a manually identified plant</div></div>
           <span class="badge badge-forest">Manual</span>
         </div>
       </div>` : ''}</div>
     <div class="grid grid-2 mb-8" style="margin-bottom:14px;gap:8px;">
-      <button class="btn btn-primary btn-block" onclick="selectManualPlant(state.surveySearch)">&#9997;&#65039; Enter Plant Name Manually</button>
-      <button class="btn btn-block" onclick="selectUnknownPlant()">&#10067; Unknown / Identification Pending</button>
+      <button class="btn btn-primary btn-block" onclick="selectManualPlant(state.surveySearch)">${icon('edit', 15)} Enter Plant Name Manually</button>
+      <button class="btn btn-block" onclick="selectUnknownPlant()">${icon('help', 15)} Unknown / Identification Pending</button>
     </div>
 
     <div class="card">
@@ -4139,7 +5086,7 @@
       ${recent.length === 0 ? '<p class="muted small">Nothing recorded in this session yet.</p>' : recent.map(r => `
         <div class="recent-item" style="align-items:center;">
           <div class="recent-left" style="min-width:0;">
-            <span>&#127807;</span>
+            <span style="color:var(--forest);display:inline-flex;align-items:center;">${icon('leaf', 16)}</span>
             <div style="min-width:0;">
               <div>${esc(r.name)}</div>
               <div class="small muted">${esc(r.areaName)}</div>
@@ -4205,7 +5152,7 @@
       <div class="badge badge-warn">Identification Pending</div>
     ` : sel.manual ? `
       <div style="margin-bottom:10px;">
-        <div class="flex-between mb-8">
+        <div class="flex-between mb-8" style="gap:12px;">
           <h3 style="font-size:16px;margin:0;">Manual Plant Entry</h3>
           <span class="badge badge-forest">Manually Identified</span>
         </div>
@@ -4312,7 +5259,7 @@
       </div>
     </div>
     <div class="field"><label class="field-label">GPS Location</label>
-      <button class="btn btn-sm" onclick="captureGPS()">&#128205; ${e.lat ? 'Recapture GPS' : 'Capture current location'}</button>
+      <button class="btn btn-sm" onclick="captureGPS()">${icon('map-pin', 14)} ${e.lat ? 'Recapture GPS' : 'Capture current location'}</button>
       ${e.lat ? `<div class="small muted mt-8">Lat ${Number(e.lat).toFixed(5)}, Lng ${Number(e.lng).toFixed(5)} (&plusmn;${Math.round(e.acc || 0)}m)</div>` : ''}
       ${e.gpsError ? `<div class="small" style="color:var(--danger);margin-top:6px;">${esc(e.gpsError)}</div>` : ''}
     </div>
@@ -4376,7 +5323,7 @@
     </div>`;
       }
       return `<label class="photo-slot">
-    <span>&#128247;</span><span>${PHOTO_LABELS[type]}</span>
+    ${icon('camera', 18)}<span>${PHOTO_LABELS[type]}</span>
     <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhoto(event,'${type}')" ${!state.assets ? 'disabled' : ''}>
   </label>`;
     }
@@ -4545,7 +5492,7 @@
       return `
   <div class="page-head"><div><h2>Plant Records</h2><div class="sub">${state.observations.length} observations across ${state.areas.length} areas.</div></div></div>
 
-  <div class="search-box"><span class="sic">&#128269;</span><input class="input" data-search="records" placeholder="Search plant, scientific name, local name or location&hellip;" value="${esc(state.search)}" oninput="updateRecordsSearch(this.value)"></div>
+  <div class="search-box"><span class="sic">${icon('search', 15)}</span><input class="input" data-search="records" placeholder="Search plant, scientific name, local name or location&hellip;" value="${esc(state.search)}" oninput="updateRecordsSearch(this.value)"></div>
 
   <div class="flex gap-8 wrap mb-8" style="margin-bottom:14px;">
     <select class="select" style="width:auto;" onchange="state.filters.areaId=this.value; render();">
@@ -4568,7 +5515,7 @@
   `;
     }
     function renderRecordsResults(totals) {
-      if (totals.length === 0) return `<div class="empty-state"><div class="emoji">&#127793;</div><h3>No matching plant records</h3><p>Try clearing filters, or record your first plant in Quick Survey.</p></div>`;
+      if (totals.length === 0) return `<div class="empty-state"><div class="emoji">${icon('sprout', 28)}</div><h3>No matching plant records</h3><p>Try clearing filters, or record your first plant in Quick Survey.</p></div>`;
       return `<div class="table-wrap card" style="padding:0;">
     <table>
       <thead><tr><th>Plant</th><th>Scientific Name</th><th>Total</th><th>Areas</th><th>Health</th><th>Last Surveyed</th><th></th></tr></thead>
@@ -4613,7 +5560,7 @@
       <button class="btn btn-primary" onclick="openModal('addPlant')">+ Add Plant</button>
     </div>
   </div>
-  <div class="search-box"><span class="sic">&#128269;</span><input class="input" data-search="knowledge" placeholder="Search common, local or scientific name&hellip;" value="${esc(state.search)}" oninput="updateKnowledgeSearch(this.value)"></div>
+  <div class="search-box"><span class="sic">${icon('search', 15)}</span><input class="input" data-search="knowledge" placeholder="Search common, local or scientific name&hellip;" value="${esc(state.search)}" oninput="updateKnowledgeSearch(this.value)"></div>
   <div id="knowledge-search-results">${renderKnowledgeResults(list)}</div>
   `;
     }
@@ -4635,14 +5582,14 @@
 
       return `
   <div class="page-head"><div><h2>Survey Analytics</h2><div class="sub">A quick read of what's been collected so far.</div></div></div>
-  ${state.observations.length === 0 ? `<div class="empty-state"><div class="emoji">&#128202;</div><h3>Nothing to analyse yet</h3><p>Analytics will appear once you start recording plants.</p></div>` : `
+  ${state.observations.length === 0 ? `<div class="empty-state"><div class="emoji">${icon('chart', 28)}</div><h3>Nothing to analyse yet</h3><p>Analytics will appear once you start recording plants.</p></div>` : `
   <div class="grid grid-2">
     <div class="card">
-      <h3 class="mb-8" style="font-size:14px;">Plants by Species</h3>
+      <h3 class="heading-ico mb-8" style="font-family:var(--font-display);font-size:15.5px;">${icon('sprout', 16)} Plants by Species</h3>
       ${totals.slice(0, 8).map(s => barRow(s.name, s.total, maxSpecies)).join('')}
     </div>
     <div class="card">
-      <h3 class="mb-8" style="font-size:14px;">Plants by Survey Area</h3>
+      <h3 class="heading-ico mb-8" style="font-family:var(--font-display);font-size:15.5px;">${icon('flag', 16)} Plants by Survey Area</h3>
       ${areaVals.map(a => barRow(a.name, a.val, maxArea)).join('') || '<p class="muted small">No areas yet.</p>'}
     </div>
     <div class="card">
@@ -4657,7 +5604,7 @@
   <div class="card mt-16">
     <h3 class="mb-8" style="font-size:14px;">Survey Progress by Area</h3>
     ${state.areas.map(a => `
-      <div class="flex-between mb-8"><span class="small" style="font-weight:600;">${esc(a.name)}</span>${statusBadge(a.status)}</div>
+      <div class="flex-between mb-8" style="gap:12px;"><span class="small" style="font-weight:600;">${esc(a.name)}</span>${statusBadge(a.status)}</div>
     `).join('') || '<p class="muted small">No areas yet.</p>'}
   </div>`}
   `;
@@ -4671,9 +5618,9 @@
   <div class="card" style="max-width:540px;">
     <p class="small muted mb-8">Includes campus, area, plant, scientific name, count, GPS, height, girth, health, native status, date and surveyor for every observation.</p>
     <div class="flex gap-8 wrap">
-      <button class="btn btn-primary" onclick="exportCSV()">&#11015; Download CSV</button>
-      <button class="btn" onclick="exportExcel()">&#128196; Download Excel</button>
-      <button class="btn btn-secondary" onclick="exportServerExcel()">&#128202; Server Excel Report</button>
+      <button class="btn btn-primary" onclick="exportCSV()">${icon('download', 15)} Download CSV</button>
+      <button class="btn" onclick="exportExcel()">${icon('file-spreadsheet', 15)} Download Excel</button>
+      <button class="btn btn-secondary" onclick="exportServerExcel()">${icon('chart', 15)} Server Excel Report</button>
     </div>
     <p class="small muted mt-16">${state.observations.length} observation${state.observations.length === 1 ? '' : 's'} ready to export.</p>
     ${!state.downloads ? '<p class="small" style="color:var(--warn);margin-top:8px;">Downloads are not enabled for this view &mdash; ask the artifact owner to open it from claude.ai to export.</p>' : ''}
@@ -5192,32 +6139,33 @@
 
     function renderSyncPill() {
       let el = document.getElementById('sync-pill');
-      if (!state.currentUser) {
-        if (el) el.style.display = 'none';
+      const isDesktop = window.matchMedia && window.matchMedia('(min-width:1024px)').matches;
+      const host = isDesktop
+        ? document.querySelector('#sidebar .sidebar-footer')
+        : document.getElementById('sync-pill-mobile-bar');
+      if (!state.currentUser || !host) {
+        if (el) el.remove();
         return;
       }
       if (!el) {
-        el = document.createElement('div');
+        el = document.createElement('button');
+        el.type = 'button';
         el.id = 'sync-pill';
-        el.style.cssText = 'position:fixed;left:12px;bottom:78px;z-index:30;font-size:11px;font-weight:600;padding:5px 11px;' +
-          'border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);box-shadow:var(--shadow);cursor:pointer;';
         el.onclick = () => syncNow();
-        document.body.appendChild(el);
       }
-      el.style.display = '';
-      if (window.matchMedia && window.matchMedia('(min-width:1024px)').matches) el.style.bottom = '16px';
+      if (el.parentElement !== host) host.appendChild(el);
       if (!navigator.onLine) {
-        el.textContent = '● Offline — saved on this device';
+        el.innerHTML = '<span class="sync-dot"></span>Offline &mdash; saved locally';
         el.style.color = 'var(--warn)';
       } else if (syncing) {
-        el.textContent = '↻ Syncing…';
+        el.innerHTML = icon('refresh', 12, 'ico-spin') + 'Syncing&hellip;';
         el.style.color = 'var(--text-muted)';
       } else if (!serverReachable || lastSyncError) {
-        el.textContent = '● Sync error — tap to retry';
+        el.innerHTML = '<span class="sync-dot"></span>Sync error &mdash; tap to retry';
         el.style.color = 'var(--danger)';
       } else {
         const t = lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
-        el.textContent = '● Synced' + (t ? ' ' + t : '');
+        el.innerHTML = '<span class="sync-dot"></span>Synced' + (t ? ' ' + t : '');
         el.style.color = 'var(--good)';
       }
     }
