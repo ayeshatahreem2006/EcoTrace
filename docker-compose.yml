@@ -1,0 +1,35 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: campus-ecomap-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: campus_ecomap
+    volumes:
+      - mongodb_data:/data/db
+
+  app:
+    build: .
+    container_name: campus-plant-survey
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    ports:
+      - "8082:8082"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/campus_ecomap
+      PORT: 8082
+      APP_AUTH_REQUIRED: ${APP_AUTH_REQUIRED:-false}
+      APP_USERNAME: ${APP_USERNAME:-admin}
+      APP_PASSWORD: ${APP_PASSWORD:-admin123}
+      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-random-secret-at-least-32-characters}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-480}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    volumes:
+      - plant_uploads:/app/uploads
+
+volumes:
+  mongodb_data:
+  plant_uploads:

@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Campus Plant Survey</title>
+<meta name="theme-color" content="#2e4d38">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Plant Survey">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#faf9f6;
+    --bg-subtle:#eef3ea;
+    --surface:#ffffff;
+    --border:#e3e2dc;
+    --text:#33362f;
+    --text-muted:#6b6f64;
+    --forest:#2e4d38;
+    --forest-dark:#233b2b;
+    --forest-light:#e7efe6;
+    --accent:#4c7a54;
+    --danger:#a5453a;
+    --danger-bg:#f7e9e7;
+    --warn:#93761f;
+    --warn-bg:#f6f0dd;
+    --good:#2e6b46;
+    --good-bg:#e4f0e7;
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 1px 2px rgba(30,40,25,0.06), 0 2px 8px rgba(30,40,25,0.04);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1b1e19;
+      --bg-subtle:#222922;
+      --surface:#242822;
+      --border:#3a3f37;
+      --text:#e9ebe4;
+      --text-muted:#a3a89b;
+      --forest:#6fa679;
+      --forest-dark:#548a5f;
+      --forest-light:#2a352b;
+      --accent:#7fb488;
+      --danger:#e28b7f;
+      --danger-bg:#3a2825;
+      --warn:#d8bf6e;
+      --warn-bg:#382f1c;
+      --good:#8ecb9d;
+      --good-bg:#20332a;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1b1e19;
+    --bg-subtle:#222922;
+    --surface:#242822;
+    --border:#3a3f37;
+    --text:#e9ebe4;
+    --text-muted:#a3a89b;
+    --forest:#6fa679;
+    --forest-dark:#548a5f;
+    --forest-light:#2a352b;
+    --accent:#7fb488;
+    --danger:#e28b7f;
+    --danger-bg:#3a2825;
+    --warn:#d8bf6e;
+    --warn-bg:#382f1c;
+    --good:#8ecb9d;
+    --good-bg:#20332a;
+  }
+  /* Approved project theme: keep the original dark campus UI regardless of OS theme. */
+  :root{
+    --bg:#10130f;
+    --bg-subtle:#171c17;
+    --surface:#1b211b;
+    --border:#303830;
+    --text:#f0f3ed;
+    --text-muted:#9ca59b;
+    --forest:#79b58a;
+    --forest-dark:#18241a;
+    --forest-light:#223326;
+    --accent:#79b58a;
+    --danger:#d96b60;
+    --danger-bg:#38201f;
+    --warn:#d4b55e;
+    --warn-bg:#352f1c;
+    --good:#79b58a;
+    --good-bg:#203125;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,h4{margin:0 0 4px 0;font-weight:650;color:var(--text);}
+  p{margin:0;}
+  a{color:var(--forest);text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+
+  #app-root{display:flex;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar{
+    width:230px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:8px;padding:6px 10px 18px;font-weight:700;font-size:16px;color:var(--forest-dark);}
+  .brand .leaf{font-size:20px;}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius-sm);
+    color:var(--text-muted);font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left;
+  }
+  .nav-item:hover{background:var(--bg-subtle);color:var(--text);}
+  .nav-item.active{background:var(--forest-light);color:var(--forest-dark);font-weight:650;}
+  .nav-item .ic{width:18px;text-align:center;font-size:15px;}
+  .sidebar-footer{margin-top:auto;padding:10px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);}
+
+  /* Topbar (mobile) */
+  .topbar{
+    display:none;position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);
+    align-items:center;gap:10px;padding:12px 14px;
+  }
+  .hamburger{background:none;border:1px solid var(--border);border-radius:var(--radius-sm);width:34px;height:34px;font-size:16px;color:var(--text);}
+  .topbar .title{font-weight:700;font-size:15px;color:var(--forest-dark);flex:1;}
+
+  .status-pill{
+    display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;border-radius:999px;font-weight:600;
+    background:var(--good-bg);color:var(--good);
+  }
+  .status-pill.offline{background:var(--warn-bg);color:var(--warn);}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  /* Off-canvas mobile drawer */
+  .drawer-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:40;display:none;
+  }
+  .drawer-overlay.open{display:block;}
+  .drawer{
+    position:fixed;top:0;left:0;height:100vh;width:250px;background:var(--surface);z-index:41;
+    transform:translateX(-100%);transition:transform .2s ease;padding:18px 12px;overflow-y:auto;
+  }
+  .drawer.open{transform:translateX(0);}
+
+  main{flex:1;min-width:0;padding:24px 28px 90px;max-width:1180px;}
+  @media (max-width:1023px){
+    .sidebar{display:none;}
+    .topbar{display:flex;}
+    main{padding:16px 14px 84px;max-width:100%;}
+  }
+
+  /* Bottom nav (mobile) */
+  .bottomnav{
+    display:none;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--surface);
+    border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  @media (max-width:1023px){.bottomnav{display:flex;}}
+  .bn-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:none;background:none;
+    color:var(--text-muted);font-size:10.5px;font-weight:600;border-radius:var(--radius-sm);
+  }
+  .bn-item.active{color:var(--forest-dark);}
+  .bn-item .ic{font-size:18px;}
+
+  /* Generic */
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  .page-head .sub{color:var(--text-muted);font-size:12.5px;margin-top:2px;}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .grid{display:grid;gap:14px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:repeat(1,1fr);} .grid-2{grid-template-columns:1fr;}}
+  @media (max-width:520px){.grid-4{grid-template-columns:repeat(2,1fr);}}
+
+  .stat-card{padding:16px 18px;}
+  .stat-card .label{font-size:11.5px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .stat-card .value{font-size:26px;font-weight:700;color:var(--forest-dark);margin-top:4px;}
+  .stat-card .hint{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;justify-content:center;padding:9px 16px;border-radius:var(--radius-sm);
+    border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;
+  }
+  .btn:hover{background:var(--bg-subtle);}
+  .btn-primary{background:var(--forest);border-color:var(--forest);color:#fff;}
+  .btn-primary:hover{background:var(--forest-dark);}
+  .btn-danger{color:var(--danger);border-color:var(--danger-bg);}
+  .btn-danger:hover{background:var(--danger-bg);}
+  .btn-block{width:100%;}
+  .btn-sm{padding:5px 10px;font-size:12px;}
+  .btn-ghost{border-color:transparent;background:transparent;}
+  .btn-ghost:hover{background:var(--bg-subtle);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  .input,.select,textarea.ta{
+    width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);
+    background:var(--surface);color:var(--text);font-size:13.5px;
+  }
+  .input:focus,.select:focus,textarea.ta:focus{outline:2px solid var(--forest-light);border-color:var(--forest);}
+  label.field-label{font-size:12px;font-weight:650;color:var(--text-muted);display:block;margin-bottom:4px;}
+  .field{margin-bottom:12px;}
+  .req{color:var(--danger);}
+
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;}
+  .badge-forest{background:var(--forest-light);color:var(--forest-dark);}
+  .badge-good{background:var(--good-bg);color:var(--good);}
+  .badge-warn{background:var(--warn-bg);color:var(--warn);}
+  .badge-danger{background:var(--danger-bg);color:var(--danger);}
+  .badge-muted{background:var(--bg-subtle);color:var(--text-muted);}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{text-align:left;font-size:11.5px;color:var(--text-muted);font-weight:650;text-transform:uppercase;letter-spacing:.02em;padding:8px 10px;border-bottom:1px solid var(--border);}
+  tbody td{padding:10px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:hover{background:var(--bg-subtle);}
+  .table-wrap{overflow-x:auto;}
+
+  .empty-state{text-align:center;padding:48px 20px;color:var(--text-muted);}
+  .empty-state .emoji{font-size:34px;margin-bottom:8px;}
+  .empty-state h3{color:var(--text);margin-bottom:6px;}
+
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .bar-row .bar-label{width:110px;flex-shrink:0;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-track{flex:1;height:9px;background:var(--bg-subtle);border-radius:6px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--forest);border-radius:6px;}
+  .bar-value{width:42px;text-align:right;font-size:12.5px;font-weight:650;color:var(--text-muted);flex-shrink:0;}
+
+  .progress-outer{height:8px;background:var(--bg-subtle);border-radius:6px;overflow:hidden;}
+  .progress-inner{height:100%;background:var(--forest);}
+
+  /* Survey mode */
+  .area-banner{
+    display:flex;align-items:center;justify-content:space-between;background:var(--forest-light);
+    border:1px solid var(--forest-light);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;gap:10px;flex-wrap:wrap;
+  }
+  .area-banner .lbl{font-size:11px;color:var(--forest-dark);font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+  .area-banner .name{font-size:16px;font-weight:700;color:var(--forest-dark);}
+
+  .search-box{position:relative;margin-bottom:12px;}
+  .search-box input{padding-left:34px;}
+  .search-box .sic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-muted);}
+
+  .suggestion-list{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:14px;background:var(--surface);}
+  .suggestion-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);}
+  .suggestion-item:last-child{border-bottom:none;}
+  .suggestion-item:hover{background:var(--bg-subtle);}
+  .suggestion-item .sname{font-weight:650;font-size:13.5px;}
+  .suggestion-item .sci{font-size:11.5px;color:var(--text-muted);font-style:italic;}
+
+  .counter-panel{border:1px solid var(--border);border-radius:var(--radius);padding:16px;background:var(--surface);margin-bottom:14px;}
+  .counter-row{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0;}
+  .counter-btn{
+    width:52px;height:52px;border-radius:50%;border:1px solid var(--border);background:var(--bg-subtle);font-size:22px;font-weight:700;color:var(--forest-dark);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .counter-btn:active{background:var(--forest-light);}
+  .counter-value{font-size:30px;font-weight:750;min-width:64px;text-align:center;color:var(--text);}
+  .quickadd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+  .quickadd-btn{
+    padding:14px 4px;border-radius:var(--radius-sm);border:1px solid var(--forest-light);background:var(--forest-light);
+    color:var(--forest-dark);font-weight:700;font-size:14px;
+  }
+  .quickadd-btn:active{background:var(--forest);color:#fff;}
+
+  .recent-item{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--border);font-size:13px;}
+  .recent-item:last-child{border-bottom:none;}
+  .recent-left{display:flex;align-items:center;gap:8px;}
+  .recent-count{font-weight:700;color:var(--forest-dark);}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(20,25,18,0.42);display:flex;align-items:flex-end;justify-content:center;z-index:60;}
+  @media (min-width:640px){.modal-overlay{align-items:center;}}
+  .modal{
+    background:var(--surface);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:20px;
+  }
+  @media (min-width:640px){.modal{border-radius:16px;}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .modal-close{background:none;border:none;font-size:20px;color:var(--text-muted);width:30px;height:30px;border-radius:50%;}
+  .modal-close:hover{background:var(--bg-subtle);}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text-muted);background:var(--surface);}
+  .chip.active{background:var(--forest);border-color:var(--forest);color:#fff;}
+
+  .tab-row{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;}
+  .tab-btn{padding:9px 14px;border:none;background:none;font-size:13px;font-weight:650;color:var(--text-muted);border-bottom:2px solid transparent;white-space:nowrap;}
+  .tab-btn.active{color:var(--forest-dark);border-bottom-color:var(--forest);}
+
+  .divider{height:1px;background:var(--border);margin:16px 0;}
+  .muted{color:var(--text-muted);}
+  .small{font-size:12px;}
+  .flex{display:flex;}
+  .flex-between{display:flex;align-items:center;justify-content:space-between;}
+  .gap-8{gap:8px;}
+  .mt-8{margin-top:8px;}
+  .mt-16{margin-top:16px;}
+  .mb-8{margin-bottom:8px;}
+  .wrap{flex-wrap:wrap;}
+
+  .area-card{border:1px solid var(--border);border-radius:var(--radius);padding:14px;background:var(--surface);}
+  .area-card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .area-card h4{font-size:14.5px;}
+  .health-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+  .custom-fields-panel{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-subtle);}
+  .custom-field-row{display:grid;grid-template-columns:minmax(120px,.9fr) minmax(140px,1.2fr) auto;gap:8px;align-items:center;margin-bottom:8px;}
+  .custom-field-row:last-child{margin-bottom:0;}
+  @media (max-width:620px){.custom-field-row{grid-template-columns:1fr;}}
+  .photo-thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--border);}
+  .photo-slot{
+    border:1.5px dashed var(--border);border-radius:var(--radius-sm);height:64px;width:64px;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;font-size:10px;color:var(--text-muted);gap:2px;cursor:pointer;flex-shrink:0;text-align:center;
+  }
+  .photo-slot:hover{background:var(--bg-subtle);}
+  .toast{
+    position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:var(--forest-dark);color:#fff;padding:10px 18px;
+    border-radius:999px;font-size:13px;font-weight:600;z-index:80;box-shadow:var(--shadow);
+  }
+  @media (min-width:1024px){.toast{bottom:24px;}}
+</style>
+</head>
+<body>
+<div id="app-root">
+  <nav class="sidebar" id="sidebar"></nav>
+  <div id="drawer-overlay" class="drawer-overlay" onclick="closeDrawer()"></div>
+  <nav class="drawer" id="drawer"></nav>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+    <div class="topbar" id="topbar"></div>
+    <main id="app"></main>
+  </div>
+</div>
+<div class="bottomnav" id="bottomnav"></div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+/* ===================== STATE ===================== */
+const NAV_ITEMS = [
+  {id:'dashboard', label:'Dashboard', ic:'&#9635;'},
+  {id:'areas', label:'Survey Areas', ic:'&#9873;'},
+  {id:'survey', label:'Quick Survey', ic:'&#127793;'},
+  {id:'map', label:'Campus Map', ic:'&#128506;'},
+  {id:'records', label:'Plant Records', ic:'&#128220;'},
+  {id:'knowledge', label:'Plant Knowledge', ic:'&#128218;'},
+  {id:'analytics', label:'Analytics', ic:'&#128202;'},
+  {id:'export', label:'Export', ic:'&#11015;'},
+  {id:'audit', label:'Edit History', ic:'&#128221;'},
+];
+const BOTTOM_ITEMS = ['dashboard','survey','records','more'];
+
+let state = {
+  view: 'welcome',
+  ready: false,
+  db: null, downloads: null, assets: null, userCap: null,
+  viewerId: null, viewerName: '',
+  online: navigator.onLine,
+  campuses: [],
+  currentCampusId: localStorage.getItem('cps_currentCampus') || null,
+  areas: [],
+  observations: [],
+  plantMaster: [],
+  auditLogs: [],
+  currentAreaId: localStorage.getItem('cps_currentArea') || null,
+  drawerOpen: false,
+  recentSession: JSON.parse(localStorage.getItem('cps_recent')||'[]'),
+  lastCreatedId: null,
+  search: '',
+  surveySearch: '',
+  filters: {plantType:'', areaId:'', health:'', native:'', idStatus:''},
+  selectedPlantForCount: null, // {plantId or null, name, sci, unknown:bool}
+  activeModal: null,
+  modalData: null,
+  recordsTab: 'species',
+  knowledgeTab: 'browse',
+  analyticsReady: true,
+};
+
+let unsubAreas = null, unsubObs = null, unsubPlantMaster = null, unsubCampuses = null;
+
+/* ===================== PLANT SEED DATA ===================== */
+const SEED_PLANTS = [
+  ["Neem","Azadirachta indica","Meliaceae","Azadirachta","indica","Tree","Native","Fast-growing evergreen tree widely planted for shade and its medicinal, insect-repellent properties.","Provides shade, attracts pollinators, leaves used as natural pesticide.","Feb-May","May-Aug","Medicinal, pest control, shade"],
+  ["Mango","Mangifera indica","Anacardiaceae","Mangifera","indica","Tree","Native","Large evergreen fruit tree, one of the most common shade and fruit trees on Indian campuses.","Fruit food source for birds and bats, canopy shade.","Dec-Mar","Apr-Jul","Fruit, shade, timber"],
+  ["Coconut Palm","Cocos nucifera","Arecaceae","Cocos","nucifera","Palm","Native","Tall palm tree with feather-like fronds, cultivated for coconut fruit and ornamental value.","Fruit and leaves used widely; supports birds nesting.","Year-round","Year-round","Fruit, oil, fibre, thatch"],
+  ["Banyan","Ficus benghalensis","Moraceae","Ficus","benghalensis","Tree","Native","Iconic large tree with aerial prop roots, forming wide canopies; India's national tree.","Keystone species supporting many birds, bats and insects.","Mar-Apr","Apr-Jun","Shade, religious/cultural, timber"],
+  ["Peepal","Ficus religiosa","Moraceae","Ficus","religiosa","Tree","Native","Sacred fig tree with heart-shaped leaves, common in temple and campus courtyards.","Fruits eaten by birds and bats; releases oxygen at night.","Mar-Apr","Apr-Jun","Religious/cultural, shade"],
+  ["Gulmohar","Delonix regia","Fabaceae","Delonix","regia","Tree","Introduced","Ornamental flowering tree known for bright red-orange blooms in summer.","Attracts bees and butterflies during flowering.","Apr-Jun","Jun-Oct","Ornamental, shade"],
+  ["Bamboo","Bambusa vulgaris","Poaceae","Bambusa","vulgaris","Grass","Native","Fast-growing woody grass forming dense clumps, often used as a natural boundary or screen.","Rapid biomass, soil stabilization, habitat for small fauna.","Rare flowering","Rare","Construction, crafts, landscaping"],
+  ["Hibiscus","Hibiscus rosa-sinensis","Malvaceae","Hibiscus","rosa-sinensis","Shrub","Introduced","Popular flowering shrub with large colourful blooms, common as a garden hedge plant.","Attracts butterflies, sunbirds and bees.","Year-round","Rare","Ornamental, medicinal"],
+  ["Bougainvillea","Bougainvillea spectabilis","Nyctaginaceae","Bougainvillea","spectabilis","Climber","Introduced","Thorny woody vine grown for its vividly coloured papery bracts, often trained on fences.","Provides nectar and dense cover for small birds.","Nov-Mar","Rare","Ornamental, hedging"],
+  ["Tamarind","Tamarindus indica","Fabaceae","Tamarindus","indica","Tree","Introduced","Long-lived shade tree with feathery leaves and tangy pod fruit.","Long-term shade, pods used by wildlife and people.","Mar-May","Nov-Feb","Culinary, shade, timber"],
+  ["Jackfruit","Artocarpus heterophyllus","Moraceae","Artocarpus","heterophyllus","Tree","Native","Evergreen tree producing the largest tree-borne fruit, common in campus orchards.","Fruit and seeds eaten by many animals.","Dec-Feb","Mar-Jul","Fruit, timber"],
+  ["Teak","Tectona grandis","Lamiaceae","Tectona","grandis","Tree","Native","Deciduous tree valued for durable timber, with large papery leaves.","Leaf litter contributes to soil nutrients.","Jun-Aug","Sep-Dec","Timber"],
+  ["Eucalyptus","Eucalyptus globulus","Myrtaceae","Eucalyptus","globulus","Tree","Introduced","Fast-growing aromatic tree with smooth peeling bark, often planted in rows.","Fast growth but can compete with native undergrowth.","Jul-Oct","Nov-Jan","Timber, oil, pulp"],
+  ["Pink Shower","Cassia javanica","Fabaceae","Cassia","javanica","Tree","Introduced","Deciduous flowering tree bursting into pink-white blossoms in summer.","Nectar source for bees during flowering season.","Mar-May","Jun-Sep","Ornamental, shade"],
+  ["Copper Pod","Peltophorum pterocarpum","Fabaceae","Peltophorum","pterocarpum","Tree","Introduced","Fast-growing avenue tree with clusters of bright yellow flowers.","Good bee-attracting flowering tree.","Sep-Nov","Dec-Feb","Ornamental, avenue shade"],
+  ["Silver Oak","Grevillea robusta","Proteaceae","Grevillea","robusta","Tree","Introduced","Tall straight tree often used as a windbreak or coffee-shade tree, with fern-like leaves.","Flowers attract sunbirds and bees.","Sep-Nov","Dec-Feb","Windbreak, timber"],
+  ["Rain Tree","Samanea saman","Fabaceae","Samanea","saman","Tree","Introduced","Large umbrella-shaped shade tree whose leaflets fold in rain or at dusk.","Extensive canopy supports epiphytes and birds.","Apr-Jun","Jul-Sep","Shade, fodder"],
+  ["Areca Palm","Areca catechu","Arecaceae","Areca","catechu","Palm","Native","Slender palm cultivated for its areca nut, common in avenues and gardens.","Fruit used by some birds; ornamental value.","Mar-May","Aug-Dec","Cultural use, ornamental"],
+  ["Frangipani","Plumeria alba","Apocynaceae","Plumeria","alba","Tree","Introduced","Small tree with fragrant waxy white or pink flowers, popular near temples and pathways.","Strong nectar scent attracts moths at night.","Apr-Oct","Rare","Ornamental, fragrance"],
+  ["Curry Leaf","Murraya koenigii","Rutaceae","Murraya","koenigii","Shrub","Native","Aromatic shrub whose leaves are a staple culinary herb in South Indian cooking.","Host plant for swallowtail butterfly larvae.","Mar-Apr","Jun-Aug","Culinary, medicinal"],
+  ["Guava","Psidium guajava","Myrtaceae","Psidium","guajava","Tree","Introduced","Small fruit tree with smooth mottled bark, commonly grown for its fragrant fruit.","Fruit eaten by birds, bats and squirrels.","Feb-Apr","Jul-Oct","Fruit, medicinal"],
+  ["Papaya","Carica papaya","Caricaceae","Carica","papaya","Tree","Introduced","Fast-growing soft-wooded tree bearing large fruit year-round.","Fruit food source for birds and bats.","Year-round","Year-round","Fruit"],
+  ["Sapota","Manilkara zapota","Sapotaceae","Manilkara","zapota","Tree","Introduced","Evergreen tree producing sweet brown-fleshed fruit, commonly grown near hostels.","Fruit eaten by birds and mammals.","Aug-Oct","Dec-Mar","Fruit, timber"],
+  ["Drumstick","Moringa oleifera","Moringaceae","Moringa","oleifera","Tree","Native","Fast-growing slender tree whose pods and leaves are highly nutritious.","Flowers attract bees; leaves used as fodder.","Year-round","Year-round","Culinary, medicinal, fodder"],
+  ["Rose","Rosa chinensis","Rosaceae","Rosa","chinensis","Shrub","Introduced","Classic ornamental flowering shrub grown in garden beds and borders.","Nectar source for bees and butterflies.","Year-round","Rare","Ornamental"],
+  ["Tulsi","Ocimum tenuiflorum","Lamiaceae","Ocimum","tenuiflorum","Herb","Native","Aromatic herb held sacred in Indian tradition, commonly grown in small courtyard beds.","Attracts bees; used in many home remedies.","Sep-Dec","Nov-Jan","Religious/cultural, medicinal"],
+  ["Aloe Vera","Aloe vera","Asphodelaceae","Aloe","vera","Herb","Introduced","Succulent herb with thick gel-filled leaves, popular in medicinal gardens.","Drought tolerant groundcover.","Winter","Rare","Medicinal, cosmetic"],
+  ["Money Plant","Epipremnum aureum","Araceae","Epipremnum","aureum","Climber","Introduced","Hardy trailing vine often grown indoors or as ground cover near buildings.","Low ecological impact; common indoor/outdoor foliage plant.","Rare","Rare","Ornamental, air-purifying"],
+  ["Croton","Codiaeum variegatum","Euphorbiaceae","Codiaeum","variegatum","Shrub","Introduced","Colourful-leaved ornamental shrub widely used in campus landscaping borders.","Mainly decorative; limited wildlife value.","Rare","Rare","Ornamental"],
+  ["False Ashoka","Polyalthia longifolia","Annonaceae","Polyalthia","longifolia","Tree","Native","Tall slender evergreen tree with drooping willow-like leaves, popular as an avenue/screen tree.","Dense foliage offers nesting cover for birds.","Mar-Apr","May-Jun","Ornamental, screening, avenue"],
+  ["Amla","Phyllanthus emblica","Phyllanthaceae","Phyllanthus","emblica","Tree","Native","Medium deciduous tree bearing vitamin-C-rich fruit, valued in traditional medicine.","Fruit eaten by birds; supports pollinators when flowering.","Mar-May","Aug-Nov","Medicinal, fruit"],
+  ["Bottlebrush","Callistemon citrinus","Myrtaceae","Callistemon","citrinus","Shrub","Introduced","Ornamental shrub named for its cylindrical red flower spikes resembling a bottle brush.","Strong nectar source for sunbirds and bees.","Feb-May","Jun-Aug","Ornamental"],
+];
+
+function seedKey(name, sci){ return (sci||name).toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
+
+/* ===================== INIT ===================== */
+async function init(){
+  document.documentElement.dataset.theme = 'light';
+  try{ state.db = await window.claude.use('db'); }catch(e){ state.db = null; }
+  try{ state.downloads = await window.claude.use('downloads'); }catch(e){ state.downloads = null; }
+  try{ state.assets = await window.claude.use('assets'); }catch(e){ state.assets = null; }
+  try{ state.userCap = await window.claude.use('user'); }catch(e){ state.userCap = null; }
+
+  if(state.userCap){
+    try{
+      const me = await state.userCap.me();
+      state.viewerId = me.id;
+      state.viewerName = me.name || '';
+    }catch(e){}
+  }
+  if(!state.viewerName){
+    state.viewerName = localStorage.getItem('cps_surveyorName') || '';
+  }
+
+  window.addEventListener('online', ()=>{state.online=true; render();});
+  window.addEventListener('offline', ()=>{state.online=false; render();});
+
+  if(state.db){
+    subscribeCampuses();
+    subscribePlantMaster();
+  } else {
+    // fallback: no db capability, use pure localStorage single-device mode
+    loadLocalFallback();
+  }
+
+  if(state.currentCampusId){
+    state.view = 'dashboard';
+    subscribeCampusData(state.currentCampusId);
+  } else {
+    state.view = 'welcome';
+  }
+  state.ready = true;
+  render();
+}
+
+/* ---- Local fallback (no db capability granted) ---- */
+function loadLocalFallback(){
+  state.campuses = JSON.parse(localStorage.getItem('cps_campuses_fb')||'[]');
+  state.plantMaster = JSON.parse(localStorage.getItem('cps_plants_fb')||'[]');
+  if(state.plantMaster.length===0){
+    state.plantMaster = SEED_PLANTS.map(p=>seedToPlant(p));
+    localStorage.setItem('cps_plants_fb', JSON.stringify(state.plantMaster));
+  }
+  if(state.currentCampusId){
+    state.areas = JSON.parse(localStorage.getItem('cps_areas_fb_'+state.currentCampusId)||'[]');
+    state.observations = JSON.parse(localStorage.getItem('cps_obs_fb_'+state.currentCampusId)||'[]');
+    state.auditLogs = JSON.parse(localStorage.getItem('cps_audit_fb_'+state.currentCampusId)||'[]');
+  }
+}
+function saveLocalFallback(){
+  localStorage.setItem('cps_campuses_fb', JSON.stringify(state.campuses));
+  if(state.currentCampusId){
+    localStorage.setItem('cps_areas_fb_'+state.currentCampusId, JSON.stringify(state.areas));
+    localStorage.setItem('cps_obs_fb_'+state.currentCampusId, JSON.stringify(state.observations));
+    localStorage.setItem('cps_audit_fb_'+state.currentCampusId, JSON.stringify(state.auditLogs||[]));
+  }
+}
+function seedToPlant(p){
+  return {
+    id: seedKey(p[0],p[1]), commonName:p[0], scientificName:p[1], family:p[2], genus:p[3], species:p[4],
+    plantType:p[5], native:p[6], description:p[7], ecology:p[8], flowering:p[9], fruiting:p[10], uses:p[11], localNames:''
+  };
+}
+
+/* ===================== DB SUBSCRIPTIONS ===================== */
+function subscribeCampuses(){
+  if(unsubCampuses) unsubCampuses();
+  unsubCampuses = state.db.collection('campuses').onSnapshot(snap=>{
+    state.campuses = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    render();
+  }, err=>{ console.warn('campuses sub error', err); });
+}
+function subscribePlantMaster(){
+  unsubPlantMaster = state.db.collection('plantMaster').onSnapshot(snap=>{
+    state.plantMaster = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    if(state.plantMaster.length===0){ seedPlantMaster(); }
+    render();
+  }, err=>{ console.warn('plantMaster sub error', err); });
+}
+async function seedPlantMaster(){
+  try{
+    const col = state.db.collection('plantMaster');
+    for(const p of SEED_PLANTS){
+      const id = seedKey(p[0],p[1]);
+      await col.doc(id).set({
+        commonName:p[0], scientificName:p[1], family:p[2], genus:p[3], species:p[4],
+        plantType:p[5], native:p[6], description:p[7], ecology:p[8], flowering:p[9], fruiting:p[10], uses:p[11], localNames:''
+      });
+    }
+  }catch(e){ console.warn('seed failed', e); }
+}
+function subscribeCampusData(campusId){
+  if(unsubAreas) unsubAreas();
+  if(unsubObs) unsubObs();
+  if(!state.db){ loadLocalFallback(); return; }
+  unsubAreas = state.db.collection('campuses/'+campusId+'/areas').onSnapshot(snap=>{
+    state.areas = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    render();
+  }, err=>{ console.warn('areas sub error', err); });
+  unsubObs = state.db.collection('campuses/'+campusId+'/observations').onSnapshot(snap=>{
+    state.observations = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    render();
+  }, err=>{ console.warn('obs sub error', err); });
+}
+
+/* ===================== HELPERS / CALC ===================== */
+function fmtDate(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'}) + ', ' + d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+}
+function plantById(id){ return state.plantMaster.find(p=>p.id===id); }
+function areaById(id){ return state.areas.find(a=>a.id===id); }
+function currentCampus(){ return state.campuses.find(c=>c.id===state.currentCampusId); }
+
+function groupKeyForObs(o){
+  return o.plantId ? ('p:'+o.plantId) : ('u:'+(o.unknownLabel||'unknown'));
+}
+function speciesTotals(){
+  const map = {};
+  state.observations.forEach(o=>{
+    const key = groupKeyForObs(o);
+    if(!map[key]) map[key] = {key, plantId:o.plantId||null, unknownLabel:o.unknownLabel||null,
+      name: o.plantId ? (plantById(o.plantId)? plantById(o.plantId).commonName : o.plantNameSnapshot) : (o.unknownLabel||'Unknown plant'),
+      sci: o.plantId ? (plantById(o.plantId)? plantById(o.plantId).scientificName : '') : '',
+      total:0, byArea:{}, healthCounts:{}, lastDate:0, photos:0, obsIds:[]};
+    map[key].total += Number(o.count)||0;
+    map[key].byArea[o.areaId] = (map[key].byArea[o.areaId]||0) + (Number(o.count)||0);
+    const h = o.health || 'healthy';
+    map[key].healthCounts[h] = (map[key].healthCounts[h]||0)+1;
+    if(o.surveyDate && o.surveyDate>map[key].lastDate) map[key].lastDate = o.surveyDate;
+    if(o.photos && o.photos.length) map[key].photos += o.photos.length;
+    map[key].obsIds.push(o.id);
+  });
+  return Object.values(map);
+}
+function totalPlants(){ return state.observations.reduce((s,o)=>s+(Number(o.count)||0),0); }
+function speciesCount(){ return speciesTotals().length; }
+function coveragePct(){
+  if(state.areas.length===0) return 0;
+  const complete = state.areas.filter(a=>a.status==='complete').length;
+  return Math.round((complete/state.areas.length)*100);
+}
+function areaObsCount(areaId){
+  return state.observations.filter(o=>o.areaId===areaId).reduce((s,o)=>s+(Number(o.count)||0),0);
+}
+function dominantHealth(healthCounts){
+  let best='healthy', bestN=-1;
+  Object.entries(healthCounts||{}).forEach(([k,v])=>{ if(v>bestN){bestN=v; best=k;} });
+  return best;
+}
+const HEALTH_LABELS = {healthy:'Healthy', good:'Good', stressed:'Stressed', diseased:'Diseased', damaged:'Damaged', dead:'Dead'};
+const HEALTH_COLORS = {healthy:'var(--good)', good:'var(--forest)', stressed:'var(--warn)', diseased:'var(--danger)', damaged:'var(--danger)', dead:'var(--text-muted)'};
+
+/* ===================== RENDER SHELL ===================== */
+function updateSearchResults(){
+  // Never rebuild the whole app while the user is typing. Re-rendering the
+  // input itself is what caused the one-character-at-a-time search bug.
+  const el=document.getElementById('surveySearchInput');
+  if(el && document.activeElement===el){
+    state.surveySearch=el.value;
+    updateSurveySuggestions();
+  }
+}
+function getSurveyMatches(){
+  const q=(state.surveySearch||'').trim().toLowerCase();
+  if(!q) return [];
+  return state.plantMaster.filter(p=>
+    (p.commonName||'').toLowerCase().includes(q) ||
+    (p.scientificName||'').toLowerCase().includes(q) ||
+    (p.localNames||'').toLowerCase().includes(q)
+  ).slice(0,8);
+}
+function updateSurveySuggestions(){
+  const box=document.getElementById('surveySuggestions');
+  if(!box) return;
+  const q=(state.surveySearch||'').trim().toLowerCase();
+  if(!q){ box.innerHTML=''; box.style.display='none'; return; }
+  const matches=getSurveyMatches();
+  box.style.display='';
+  box.innerHTML=matches.map(p=>`
+    <div class="suggestion-item" onclick="selectPlantForCount('${p.id}')">
+      <div><div class="sname">${esc(p.commonName)}</div><div class="sci">${esc(p.scientificName||'')} &middot; ${esc(p.family||'')}</div></div>
+      <span class="badge badge-muted">${esc(p.plantType||'')}</span>
+    </div>`).join('') || `<div class="suggestion-item"><span class="muted small">No match in the knowledge base.</span></div>`;
+}
+
+function render(){
+  renderSidebar();
+  renderTopbar();
+  renderBottomnav();
+  renderDrawer();
+  document.getElementById('app').innerHTML = renderView();
+  renderModal();
+  if(state.view==='map' && state.currentCampusId) setTimeout(initCampusMap,40);
+}
+function renderSidebar(){
+  const c = currentCampus();
+  document.getElementById('sidebar').innerHTML = `
+    <div class="brand"><span class="leaf">&#127807;</span> Campus Plant Survey</div>
+    ${c ? `<div style="padding:8px 10px 14px;border-bottom:1px solid var(--border);margin-bottom:10px;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--text);">${esc(c.campusName)}</div>
+        <div class="small muted">${esc(c.collegeName)}</div>
+        <button class="btn btn-ghost btn-sm mt-8" style="width:100%;" onclick="switchCampus()">Switch campus</button>
+      </div>` : ''}
+    ${NAV_ITEMS.map(n=>`<button class="nav-item ${state.view===n.id?'active':''}" onclick="navigate('${n.id}')"><span class="ic">${n.ic}</span>${n.label}</button>`).join('')}
+    <div class="sidebar-footer">
+      <div class="status-pill ${state.online?'':'offline'}"><span class="status-dot"></span>${state.online?'Online':'Offline &mdash; saved locally'}</div>
+    </div>
+  `;
+}
+function renderTopbar(){
+  const el = document.getElementById('topbar');
+  if(!el) return;
+  el.innerHTML = `
+    <button class="hamburger" onclick="openDrawer()">&#9776;</button>
+    <div class="title">&#127807; Campus Plant Survey</div>
+    <div class="status-pill ${state.online?'':'offline'}"><span class="status-dot"></span>${state.online?'Online':'Offline'}</div>
+  `;
+}
+function renderDrawer(){
+  const c = currentCampus();
+  document.getElementById('drawer').className = 'drawer' + (state.drawerOpen?' open':'');
+  document.getElementById('drawer-overlay').className = 'drawer-overlay' + (state.drawerOpen?' open':'');
+  document.getElementById('drawer').innerHTML = `
+    <div class="brand"><span class="leaf">&#127807;</span> Campus Plant Survey</div>
+    ${c ? `<div style="padding:8px 10px 14px;border-bottom:1px solid var(--border);margin-bottom:10px;">
+        <div style="font-size:12.5px;font-weight:700;">${esc(c.campusName)}</div>
+        <div class="small muted">${esc(c.collegeName)}</div>
+        <button class="btn btn-ghost btn-sm mt-8" style="width:100%;" onclick="switchCampus()">Switch campus</button>
+      </div>` : ''}
+    ${NAV_ITEMS.map(n=>`<button class="nav-item ${state.view===n.id?'active':''}" onclick="navigate('${n.id}')"><span class="ic">${n.ic}</span>${n.label}</button>`).join('')}
+  `;
+}
+function renderBottomnav(){
+  const el = document.getElementById('bottomnav');
+  if(!el) return;
+  const map = {dashboard:{ic:'&#9635;',label:'Dashboard'}, survey:{ic:'&#127793;',label:'Survey'}, records:{ic:'&#128220;',label:'Records'}, more:{ic:'&#8942;',label:'More'}};
+  el.innerHTML = BOTTOM_ITEMS.map(id=>{
+    const active = id==='more' ? ['knowledge','analytics','export','areas'].includes(state.view) : state.view===id;
+    const m = map[id];
+    return `<button class="bn-item ${active?'active':''}" onclick="${id==='more'?'openDrawer()':`navigate('${id}')`}"><span class="ic">${m.ic}</span>${m.label}</button>`;
+  }).join('');
+}
+function openDrawer(){ state.drawerOpen=true; render(); }
+function closeDrawer(){ state.drawerOpen=false; render(); }
+function navigate(view){
+  if(!state.currentCampusId && view!=='welcome'){ state.view='welcome'; render(); return; }
+  state.view = view; state.drawerOpen=false; render();
+  window.scrollTo(0,0);
+}
+function switchCampus(){
+  state.currentCampusId = null;
+  state.currentAreaId = null;
+  localStorage.removeItem('cps_currentCampus');
+  localStorage.removeItem('cps_currentArea');
+  state.areas=[]; state.observations=[];
+  state.view='welcome';
+  render();
+}
+function esc(s){ return (s===undefined||s===null) ? '' : String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const el = document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  document.getElementById('toast-root').appendChild(el);
+  setTimeout(()=>el.remove(), 2400);
+}
+
+/* ===================== VIEW DISPATCH ===================== */
+function renderView(){
+  if(!state.ready) return `<div class="empty-state">Loading&hellip;</div>`;
+  if(!state.currentCampusId || state.view==='welcome') return renderWelcome();
+  switch(state.view){
+    case 'dashboard': return renderDashboard();
+    case 'areas': return renderAreas();
+    case 'survey': return renderSurvey();
+    case 'map': return renderMap();
+    case 'records': return renderRecords();
+    case 'knowledge': return renderKnowledge();
+    case 'analytics': return renderAnalytics();
+    case 'export': return renderExport();
+    case 'audit': return renderAudit();
+    default: return renderDashboard();
+  }
+}
+
+/* ===================== WELCOME / SETUP ===================== */
+function renderWelcome(){
+  const hasCampuses = state.campuses.length>0;
+  return `
+  <div style="max-width:640px;margin:0 auto;">
+    <div style="text-align:center;margin:18px 0 26px;">
+      <div style="font-size:36px;">&#127807;</div>
+      <h1 style="font-size:22px;">Campus Plant Survey</h1>
+      <p class="muted">A field survey tool for recording and mapping plant biodiversity across any college campus.</p>
+    </div>
+
+    ${hasCampuses ? `
+    <div class="card mb-8" style="margin-bottom:18px;">
+      <h3 class="mb-8">Continue an existing survey</h3>
+      ${state.campuses.map(c=>`
+        <div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-weight:650;">${esc(c.campusName)}</div>
+            <div class="small muted">${esc(c.collegeName)} &middot; ${esc(c.city||'')} &middot; ${esc(c.surveyName||'')}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openCampus('${c.id}')">Open</button>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    <div class="card">
+      <h3 class="mb-8">Create Campus Survey</h3>
+      <div class="field">
+        <label class="field-label">College / Institution Name <span class="req">*</span></label>
+        <input class="input" id="f-college" placeholder="e.g. GSSS Institute of Engineering and Technology">
+      </div>
+      <div class="field">
+        <label class="field-label">Campus Name <span class="req">*</span></label>
+        <input class="input" id="f-campus" placeholder="e.g. Main Campus">
+      </div>
+      <div class="field">
+        <label class="field-label">City</label>
+        <input class="input" id="f-city" placeholder="e.g. Mysuru">
+      </div>
+      <div class="field">
+        <label class="field-label">Survey Name <span class="req">*</span></label>
+        <input class="input" id="f-survey" placeholder="e.g. Campus Biodiversity Survey 2026">
+      </div>
+      <div class="field">
+        <label class="field-label">Survey Team / Surveyor Name</label>
+        <input class="input" id="f-surveyor" placeholder="Your name" value="${esc(state.viewerName)}">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="createCampus()">Create Survey</button>
+      <p class="small muted mt-8">Works for any college or university &mdash; each survey's data stays separate.</p>
+    </div>
+  </div>`;
+}
+async function createCampus(){
+  const college = document.getElementById('f-college').value.trim();
+  const campus = document.getElementById('f-campus').value.trim();
+  const city = document.getElementById('f-city').value.trim();
+  const survey = document.getElementById('f-survey').value.trim();
+  const surveyor = document.getElementById('f-surveyor').value.trim();
+  if(!college || !campus || !survey){ toast('Please fill in the required fields.'); return; }
+  if(surveyor){ state.viewerName = surveyor; localStorage.setItem('cps_surveyorName', surveyor); }
+  const data = {collegeName:college, campusName:campus, city:city, surveyName:survey, surveyorName:surveyor, createdAt:Date.now()};
+  let id;
+  if(state.db){
+    try{
+      const ref = await state.db.collection('campuses').add(data);
+      id = ref.id;
+    }catch(e){ toast('Could not save (offline?). Saved locally instead.'); id = 'local_'+Date.now(); state.campuses.push({id,...data}); saveLocalFallback(); }
+  } else {
+    id = 'local_'+Date.now();
+    state.campuses.push({id,...data});
+    saveLocalFallback();
+  }
+  openCampus(id);
+}
+function openCampus(id){
+  state.currentCampusId = id;
+  localStorage.setItem('cps_currentCampus', id);
+  subscribeCampusData(id);
+  state.view='areas';
+  render();
+  toast('Now viewing this campus survey. Add your first survey area.');
+}
+
+/* ===================== SURVEY AREAS ===================== */
+function renderAreas(){
+  const areas = state.areas;
+  return `
+  <div class="page-head">
+    <div><h2>Survey Areas</h2><div class="sub">Divide the campus into zones so surveying stays systematic.</div></div>
+    <button class="btn btn-primary" onclick="openModal('addArea')">+ Add Area</button>
+  </div>
+
+  <div class="card mb-8" style="margin-bottom:18px;">
+    <div class="flex-between mb-8"><h3 style="font-size:14px;">Survey Coverage</h3><span style="font-weight:700;color:var(--forest-dark);">${coveragePct()}%</span></div>
+    <div class="progress-outer"><div class="progress-inner" style="width:${coveragePct()}%;"></div></div>
+    <div class="small muted mt-8">${areas.filter(a=>a.status==='complete').length} of ${areas.length} areas marked complete</div>
+  </div>
+
+  ${areas.length===0 ? `
+    <div class="empty-state">
+      <div class="emoji">&#127793;</div>
+      <h3>No survey areas yet</h3>
+      <p>Break the campus into zones like Main Block, Garden, Hostel or Sports Ground.</p>
+      <button class="btn btn-primary mt-8" onclick="openModal('addArea')">Add your first area</button>
+    </div>` : `
+  <div class="grid grid-3">
+    ${areas.map(a=>`
+      <div class="area-card">
+        <div class="top">
+          <div>
+            <h4>${esc(a.name)}</h4>
+            <div class="small muted">${areaObsCount(a.id)} plants recorded</div>
+          </div>
+          ${statusBadge(a.status)}
+        </div>
+        <div class="flex gap-8 wrap mt-16">
+          <button class="btn btn-sm ${state.currentAreaId===a.id?'btn-primary':''}" onclick="setCurrentArea('${a.id}');navigate('survey')">Survey here</button>
+          <select class="select" style="width:auto;padding:5px 8px;font-size:12px;" onchange="setAreaStatus('${a.id}', this.value)">
+            <option value="not_started" ${a.status==='not_started'?'selected':''}>Not Started</option>
+            <option value="in_progress" ${a.status==='in_progress'?'selected':''}>In Progress</option>
+            <option value="complete" ${a.status==='complete'?'selected':''}>Complete</option>
+          </select>
+        </div>
+        <div class="flex gap-8 mt-8">
+          <button class="btn btn-ghost btn-sm" onclick="openModal('renameArea',{id:'${a.id}'})">Rename</button>
+          <button class="btn btn-ghost btn-sm btn-danger" onclick="deleteArea('${a.id}')">Delete</button>
+        </div>
+      </div>
+    `).join('')}
+  </div>`}
+  `;
+}
+function statusBadge(s){
+  if(s==='complete') return `<span class="badge badge-good">Complete</span>`;
+  if(s==='in_progress') return `<span class="badge badge-warn">In Progress</span>`;
+  return `<span class="badge badge-muted">Not Started</span>`;
+}
+async function docWrite(path, data, isAdd){
+  if(state.db){
+    try{
+      if(isAdd) return (await state.db.collection(path.col).add(data)).id;
+      await state.db.doc(path.doc).set(data);
+      return null;
+    }catch(e){ toast('Save failed: '+(e && e.message ? e.message : 'try again')); throw e; }
+  } else {
+    return null;
+  }
+}
+async function addAreaSubmit(){
+  const name = document.getElementById('f-area-name').value.trim();
+  if(!name){ toast('Enter an area name.'); return; }
+  const data = {name, status:'not_started', createdAt:Date.now()};
+  if(state.db){
+    try{ await state.db.collection('campuses/'+state.currentCampusId+'/areas').add(data); }
+    catch(e){ toast('Could not save area.'); }
+  } else {
+    const id='a_'+Date.now();
+    state.areas.push({id,...data});
+    saveLocalFallback();
+  }
+  closeModal();
+  render();
+}
+async function setAreaStatus(id, status){
+  if(state.db){
+    try{ await state.db.doc('campuses/'+state.currentCampusId+'/areas/'+id).update({status}); }catch(e){ toast('Could not update.'); }
+  } else {
+    const a = areaById(id); if(a){ a.status=status; saveLocalFallback(); render(); }
+  }
+}
+async function renameAreaSubmit(id){
+  const name = document.getElementById('f-rename-area').value.trim();
+  if(!name){ toast('Enter a name.'); return; }
+  if(state.db){
+    try{ await state.db.doc('campuses/'+state.currentCampusId+'/areas/'+id).update({name}); }catch(e){ toast('Could not rename.'); }
+  } else {
+    const a = areaById(id); if(a){ a.name=name; saveLocalFallback(); }
+  }
+  closeModal(); render();
+}
+async function deleteArea(id){
+  if(!confirm('Delete this survey area? Existing plant observations for this area will remain but lose their area label.')) return;
+  if(state.db){
+    try{ await state.db.doc('campuses/'+state.currentCampusId+'/areas/'+id).delete(); }catch(e){ toast('Could not delete.'); }
+  } else {
+    state.areas = state.areas.filter(a=>a.id!==id); saveLocalFallback(); render();
+  }
+  if(state.currentAreaId===id){ state.currentAreaId=null; localStorage.removeItem('cps_currentArea'); }
+}
+function setCurrentArea(id){
+  state.currentAreaId = id;
+  localStorage.setItem('cps_currentArea', id);
+}
+
+
+/* ===================== CAMPUS MAP ===================== */
+function renderMap(){
+  const c=currentCampus();
+  const gps=state.observations.filter(o=>Number.isFinite(Number(o.latitude))&&Number.isFinite(Number(o.longitude)));
+  return `
+  <div class="page-head"><div><h2>Campus Map</h2><div class="sub">View every mapped observation, pin new plants, and edit locations directly from the map.</div></div>
+    <button class="btn" onclick="openModal('campusMap')">&#128444; Upload / replace campus map</button></div>
+  <div class="grid grid-2">
+    <div class="card"><div id="campus-leaflet" style="height:560px;border-radius:10px;overflow:hidden;"></div></div>
+    <div>
+      <div class="card mb-8">
+        <h3 style="font-size:14px;">Mapped observations</h3>
+        <div class="small muted mt-8">${gps.length} of ${state.observations.length} observations have GPS coordinates.</div>
+        <div class="small muted mt-8">Google Maps satellite view is used when an API key is configured. Click the map to pin a new plant; drag markers to correct their coordinates.</div>
+      </div>
+      ${c&&c.campusMapUrl?`<div class="card"><h3 style="font-size:14px;">Uploaded campus / land map</h3><img src="${esc(c.campusMapUrl)}" style="width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bg-subtle);"><div class="small muted mt-8">Use this site plan as the visual reference for field surveying. GPS markers are shown on the interactive campus map.</div></div>`:`<div class="empty-state"><div class="emoji">&#128506;</div><h3>No campus map uploaded</h3><p>Upload your institute's campus/site map here. You can replace it later without losing plant records.</p></div>`}
+    </div>
+  </div>`;
+}
+let campusLeaflet=null;
+let campusGoogleMap=null;
+let campusGoogleMarkers=[];
+let googleMapsLoading=null;
+async function loadGoogleMaps(){
+  if(window.google && window.google.maps) return true;
+  if(googleMapsLoading) return googleMapsLoading;
+  googleMapsLoading=(async()=>{
+    try{
+      const r=await fetch('/api/config/maps');
+      const cfg=await r.json();
+      if(!cfg.apiKey) return false;
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(cfg.apiKey)+'&libraries=marker';
+        script.async=true; script.defer=true;
+        script.onload=resolve; script.onerror=reject; document.head.appendChild(script);
+      });
+      return !!(window.google&&window.google.maps);
+    }catch(e){ console.warn('Google Maps unavailable',e); return false; }
+  })();
+  return googleMapsLoading;
+}
+function googleMarkerContent(o,plant){
+  const el=document.createElement('div'); el.style.cssText='width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#16834a;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;';
+  const span=document.createElement('span'); span.textContent='🌿'; span.style.transform='rotate(45deg)'; span.style.fontSize='18px'; el.appendChild(span); return el;
+}
+async function initCampusMap(){
+  const el=document.getElementById('campus-leaflet');
+  if(!el) return;
+  if(campusLeaflet){ try{campusLeaflet.remove();}catch(e){} campusLeaflet=null; }
+  campusGoogleMarkers.forEach(m=>{try{m.map=null;}catch(e){}}); campusGoogleMarkers=[];
+  const hasGoogle=await loadGoogleMaps();
+  const bounds=[];
+  const center={lat:12.2965,lng:76.6395};
+  if(hasGoogle){
+    campusGoogleMap=new google.maps.Map(el,{center,zoom:17,mapTypeId:'satellite',mapId:'DEMO_MAP_ID',mapTypeControl:true,fullscreenControl:true,streetViewControl:false,zoomControl:true});
+    campusGoogleMap.addListener('click',ev=>{ if(ev.latLng) addPlantAtMap(ev.latLng.lat(),ev.latLng.lng()); });
+    for(const o of state.observations){
+      const lat=Number(o.latitude),lng=Number(o.longitude); if(!Number.isFinite(lat)||!Number.isFinite(lng)) continue;
+      const area=areaById(o.areaId); const plant=o.plantId?plantById(o.plantId):null;
+      const marker=new google.maps.marker.AdvancedMarkerElement({map:campusGoogleMap,position:{lat,lng},content:googleMarkerContent(o,plant),gmpDraggable:true,title:plant?plant.commonName:(o.plantNameSnapshot||'Unknown')});
+      const info=new google.maps.InfoWindow({content:`<div style=\"min-width:190px\"><strong>${esc(plant?plant.commonName:o.plantNameSnapshot||'Unknown')}</strong><br>${esc(area?area.name:'Unassigned')}<br><button style=\"margin-top:8px\" onclick=\"editObservation('${o.id}')\">Edit record</button></div>`});
+      marker.addListener('click',()=>info.open({map:campusGoogleMap,anchor:marker}));
+      marker.addListener('dragend',()=>{const pos=marker.position; updateObservationLocation(o.id,Number(pos.lat),Number(pos.lng));});
+      campusGoogleMarkers.push(marker); bounds.push({lat,lng});
+    }
+    if(bounds.length){ const b=new google.maps.LatLngBounds(); bounds.forEach(x=>b.extend(x)); campusGoogleMap.fitBounds(b,40); }
+    return;
+  }
+  // Fallback remains available if a Google Maps key is not configured yet.
+  campusLeaflet=L.map(el).setView([12.2965,76.6395],16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'&copy; OpenStreetMap contributors'}).addTo(campusLeaflet);
+  state.observations.forEach(o=>{ const lat=Number(o.latitude),lng=Number(o.longitude); if(!Number.isFinite(lat)||!Number.isFinite(lng)) return; const area=areaById(o.areaId),plant=o.plantId?plantById(o.plantId):null; const marker=L.marker([lat,lng],{draggable:true}).addTo(campusLeaflet); marker.bindPopup(`<strong>${esc(plant?plant.commonName:o.plantNameSnapshot||'Unknown')}</strong><br>${esc(area?area.name:'Unassigned')}<br><button class=\"btn btn-sm\" style=\"margin-top:6px\" onclick=\"editObservation('${o.id}')\">Edit record</button>`); marker.on('dragend',()=>{const pos=marker.getLatLng();updateObservationLocation(o.id,pos.lat,pos.lng);}); });
+  campusLeaflet.on('click',e=>addPlantAtMap(e.latlng.lat,e.latlng.lng));
+  setTimeout(()=>campusLeaflet.invalidateSize(),100);
+}
+function addPlantAtMap(lat,lng){
+  if(!state.currentCampusId){toast('Open a campus first.');return;}
+  const area=state.currentAreaId?areaById(state.currentAreaId):state.areas[0];
+  state.currentAreaId=area?area.id:null;
+  state.mapPin={lat,lng};
+  openModal('mapAddObservation',{lat,lng});
+}
+function modalMapAddObservation(){
+  const d=state.modalData||{};
+  return `<div class=\"modal-head\"><div><h3>Add Plant at Map Pin</h3><div class=\"small muted\">${Number(d.lat).toFixed(6)}, ${Number(d.lng).toFixed(6)}</div></div><button class=\"modal-close\" onclick=\"closeModal()\">&times;</button></div>
+  <div class=\"field\"><label class=\"field-label\">Plant</label><select class=\"select\" id=\"map-plant\">${state.plantMaster.map(p=>`<option value=\"${p.id}\">${esc(p.commonName)} — ${esc(p.scientificName||'')} </option>`).join('')}<option value=\"\">Unknown / pending</option></select></div>
+  <div class=\"grid grid-2\"><div class=\"field\"><label class=\"field-label\">Survey area</label><select class=\"select\" id=\"map-area\">${state.areas.map(a=>`<option value=\"${a.id}\" ${a.id===state.currentAreaId?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div><div class=\"field\"><label class=\"field-label\">Count</label><input class=\"input\" id=\"map-count\" type=\"number\" min=\"1\" value=\"1\"></div></div>
+  <div class=\"field\"><label class=\"field-label\">Health</label><select class=\"select\" id=\"map-health\">${Object.entries(HEALTH_LABELS).map(([k,v])=>`<option value=\"${k}\">${v}</option>`).join('')}</select></div>
+  <div class=\"field\"><label class=\"field-label\">Remarks</label><textarea class=\"ta\" id=\"map-remarks\" rows=\"3\"></textarea></div>
+  <button class=\"btn btn-primary btn-block\" onclick=\"saveMapObservation()\">Save Plant</button>`;
+}
+async function saveMapObservation(){
+  const d=state.modalData||{}; const plantId=document.getElementById('map-plant').value||null; const areaId=document.getElementById('map-area').value||null; if(!areaId){toast('Create/select a survey area first.');return;}
+  const p=plantId?plantById(plantId):null; const data={areaId,plantId,plantNameSnapshot:p?p.commonName:'Unknown plant',unknownLabel:plantId?null:'Unknown plant',identificationStatus:plantId?'identified':'pending',count:Math.max(1,Number(document.getElementById('map-count').value)||1),latitude:Number(d.lat),longitude:Number(d.lng),gpsAccuracy:null,height:null,girth:null,growthForm:null,health:document.getElementById('map-health').value,native:p?p.native:'Unknown',flowerPresent:false,fruitPresent:false,remarks:document.getElementById('map-remarks').value.trim(),photos:[],surveyDate:Date.now(),surveyor:state.viewerName||'Unnamed surveyor'};
+  const id='local_'+Date.now()+'_'+Math.random().toString(36).slice(2,7); state.observations.push({id,...data}); state.currentAreaId=areaId; addAudit('observation_created_from_map',id,{latitude:d.lat,longitude:d.lng}); persistAll(); scheduleSync(); closeModal(); render(); toast('Plant pinned and saved.');
+}
+
+async function updateObservationLocation(id,lat,lng){
+  const o=state.observations.find(x=>x.id===id); if(!o) return;
+  o.latitude=lat; o.longitude=lng; o.gpsAccuracy=null; o.updatedAt=Date.now();
+  addAudit('location_updated',id,{latitude:lat,longitude:lng});
+  persistAll(); scheduleSync(); render(); toast('Plant location updated.');
+}
+
+/* ===================== OBSERVATION EDITING ===================== */
+function editObservation(id){ openModal('editObservation',{id}); }
+function modalEditObservation(){
+  const o=state.observations.find(x=>x.id===state.modalData.id); if(!o) return '<p>Observation not found.</p>';
+  const p=o.plantId?plantById(o.plantId):null;
+  return `<div class="modal-head"><div><h3>Edit Plant Observation</h3><div class="small muted">${esc(p?p.commonName:o.plantNameSnapshot||'Unknown')}</div></div><button class="modal-close" onclick="closeModal()">&times;</button></div>
+  <div class="field"><label class="field-label">Plant</label><select class="select" id="edit-plant">${state.plantMaster.map(x=>`<option value="${x.id}" ${o.plantId===x.id?'selected':''}>${esc(x.commonName)} — ${esc(x.scientificName||'')}</option>`).join('')}<option value="" ${!o.plantId?'selected':''}>Unknown / pending identification</option></select></div>
+  <div class="grid grid-2"><div class="field"><label class="field-label">Survey area</label><select class="select" id="edit-area">${state.areas.map(a=>`<option value="${a.id}" ${o.areaId===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div><div class="field"><label class="field-label">Count</label><input class="input" id="edit-count" type="number" min="1" value="${Number(o.count)||1}"></div></div>
+  <div class="grid grid-2"><div class="field"><label class="field-label">Height (m)</label><input class="input" id="edit-height" type="number" step="0.1" value="${esc(o.height||'')}"></div><div class="field"><label class="field-label">Girth (cm)</label><input class="input" id="edit-girth" type="number" value="${esc(o.girth||'')}"></div></div>
+  <div class="grid grid-2"><div class="field"><label class="field-label">Health</label><select class="select" id="edit-health">${Object.entries(HEALTH_LABELS).map(([k,v])=>`<option value="${k}" ${o.health===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="field"><label class="field-label">Origin</label><select class="select" id="edit-native">${['Native','Introduced','Unknown'].map(v=>`<option ${o.native===v?'selected':''}>${v}</option>`).join('')}</select></div></div>
+  <div class="grid grid-2"><div class="field"><label class="field-label">Latitude</label><input class="input" id="edit-lat" type="number" step="0.000001" value="${esc(o.latitude||'')}"></div><div class="field"><label class="field-label">Longitude</label><input class="input" id="edit-lng" type="number" step="0.000001" value="${esc(o.longitude||'')}"></div></div>
+  <div class="field"><label class="field-label">Remarks</label><textarea class="ta" id="edit-remarks" rows="3">${esc(o.remarks||'')}</textarea></div>
+  <div class="custom-fields-panel">
+    <div class="flex-between mb-8">
+      <div><label class="field-label" style="margin:0;">Additional field details</label><div class="small muted">Optional custom fields saved with this observation.</div></div>
+      <button type="button" class="btn btn-sm" onclick="addEditCustomField()">+ Add field</button>
+    </div>
+    <div id="edit-custom-fields">${renderEditCustomFields(o)}</div>
+  </div>
+  <div class="flex gap-8"><button class="btn btn-primary" onclick="saveObservationEdit('${o.id}')">Save changes</button><button class="btn btn-danger" onclick="deleteObservationFromEdit('${o.id}')">Delete</button></div>`;
+}
+function renderEditCustomFields(o){
+  const fields=o.customFields||[];
+  return fields.map((f,i)=>`<div class="custom-field-row"><input class="input" id="edit-custom-label-${i}" placeholder="Field name" value="${esc(f.label||'')}"><input class="input" id="edit-custom-value-${i}" placeholder="Value" value="${esc(f.value||'')}"><button type="button" class="btn btn-danger btn-sm" onclick="removeEditCustomField(${i})">&times;</button></div>`).join('') || '<div class="small muted">No extra fields added.</div>';
+}
+function addEditCustomField(){
+  const o=state.observations.find(x=>x.id===state.modalData.id); if(!o) return;
+  o.customFields=o.customFields||[];
+  o.customFields.push({label:'',value:''});
+  renderModal();
+}
+function removeEditCustomField(index){
+  const o=state.observations.find(x=>x.id===state.modalData.id); if(!o) return;
+  o.customFields=(o.customFields||[]).filter((_,i)=>i!==index);
+  renderModal();
+}
+function readEditCustomFields(o){
+  const fields=o.customFields||[];
+  return fields.map((f,i)=>({label:(document.getElementById('edit-custom-label-'+i)?.value||'').trim(),value:(document.getElementById('edit-custom-value-'+i)?.value||'').trim()})).filter(f=>f.label);
+}
+function saveObservationEdit(id){
+  const o=state.observations.find(x=>x.id===id); if(!o) return;
+  const before=JSON.stringify(o);
+  const plantId=document.getElementById('edit-plant').value||null;
+  const p=plantId?plantById(plantId):null;
+  o.plantId=plantId; o.plantNameSnapshot=p?p.commonName:(o.unknownLabel||'Unknown'); o.identificationStatus=plantId?'identified':'pending';
+  o.areaId=document.getElementById('edit-area').value; o.count=Math.max(1,Number(document.getElementById('edit-count').value)||1);
+  o.height=document.getElementById('edit-height').value||null; o.girth=document.getElementById('edit-girth').value||null;
+  o.health=document.getElementById('edit-health').value; o.native=document.getElementById('edit-native').value;
+  o.latitude=document.getElementById('edit-lat').value===''?null:Number(document.getElementById('edit-lat').value); o.longitude=document.getElementById('edit-lng').value===''?null:Number(document.getElementById('edit-lng').value);
+  o.remarks=document.getElementById('edit-remarks').value.trim(); o.customFields=readEditCustomFields(o); o.updatedAt=Date.now();
+  addAudit('observation_updated',id,{before,after:JSON.stringify(o)}); persistAll(); scheduleSync(); closeModal(); render(); toast('Observation updated everywhere.');
+}
+function deleteObservationFromEdit(id){ if(!confirm('Delete this plant observation permanently?')) return; state.observations=state.observations.filter(o=>o.id!==id); addAudit('observation_deleted',id,{}); persistAll(); scheduleSync(); closeModal(); render(); toast('Observation deleted.'); }
+
+/* ===================== AUDIT HISTORY ===================== */
+function addAudit(action,recordId,details){
+  state.auditLogs=state.auditLogs||[];
+  state.auditLogs.unshift({id:'audit_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),action,recordId,details:details||{},at:Date.now(),surveyor:state.viewerName||'Field user'});
+  state.auditLogs=state.auditLogs.slice(0,500); persistAll();
+}
+function renderAudit(){
+  const logs=(state.auditLogs||[]).slice().sort((a,b)=>b.at-a.at);
+  return `<div class="page-head"><div><h2>Edit History</h2><div class="sub">Every edit, location change and deletion is recorded for traceability.</div></div></div>
+  <div class="card">${logs.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>User</th></tr></thead><tbody>${logs.map(l=>`<tr><td class="small">${fmtDate(l.at)}</td><td><span class="badge badge-muted">${esc(l.action)}</span></td><td class="small">${esc(l.recordId||'—')}</td><td class="small">${esc(l.surveyor||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state"><div class="emoji">&#128221;</div><h3>No changes recorded yet</h3><p>Edits and map movements will appear here.</p></div>`}</div>`;
+}
+
+/* ===================== DASHBOARD ===================== */
+function renderDashboard(){
+  const c = currentCampus();
+  const sTotals = speciesTotals().sort((a,b)=>b.total-a.total);
+  const recent = [...state.observations].sort((a,b)=>(b.surveyDate||0)-(a.surveyDate||0)).slice(0,6);
+  return `
+  <div class="page-head">
+    <div><h2>${c?esc(c.surveyName):'Dashboard'}</h2><div class="sub">${c?esc(c.collegeName)+' &middot; '+esc(c.campusName)+(c.city?(' &middot; '+esc(c.city)):''):''}</div></div>
+    <button class="btn btn-primary" onclick="navigate('survey')">+ Record Plant</button>
+  </div>
+
+  <div class="grid grid-4 mb-8" style="margin-bottom:18px;">
+    <div class="card stat-card"><div class="label">Total Plants</div><div class="value">${totalPlants()}</div></div>
+    <div class="card stat-card"><div class="label">Species</div><div class="value">${speciesCount()}</div></div>
+    <div class="card stat-card"><div class="label">Survey Areas</div><div class="value">${state.areas.length}</div></div>
+    <div class="card stat-card"><div class="label">Coverage</div><div class="value">${coveragePct()}%</div></div>
+  </div>
+
+  ${state.observations.length===0 ? `
+    <div class="empty-state">
+      <div class="emoji">&#127793;</div>
+      <h3>No plants recorded yet</h3>
+      <p>Start your campus survey by adding your first plant observation.</p>
+      <button class="btn btn-primary mt-8" onclick="navigate('survey')">Add Plant</button>
+    </div>` : `
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Plants by Species</h3>
+      ${sTotals.slice(0,6).map(s=>barRow(s.name, s.total, sTotals[0].total)).join('') || '<p class="muted small">No data yet.</p>'}
+    </div>
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Plants by Survey Area</h3>
+      ${state.areas.map(a=>({name:a.name,val:areaObsCount(a.id)})).sort((a,b)=>b.val-a.val).slice(0,6).map(a=>barRow(a.name,a.val, Math.max(1,...state.areas.map(x=>areaObsCount(x.id))))).join('') || '<p class="muted small">No areas yet.</p>'}
+    </div>
+  </div>
+
+  <div class="card mt-16">
+    <h3 class="mb-8" style="font-size:14px;">Recently Added</h3>
+    ${recent.map(o=>recentLine(o)).join('') || '<p class="muted small">Nothing recorded yet.</p>'}
+  </div>`}
+  `;
+}
+function barRow(label, val, max){
+  const pct = max>0 ? Math.max(3,Math.round((val/max)*100)) : 0;
+  return `<div class="bar-row"><div class="bar-label" title="${esc(label)}">${esc(label)}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div><div class="bar-value">${val}</div></div>`;
+}
+function recentLine(o){
+  const name = o.plantId ? (plantById(o.plantId)?plantById(o.plantId).commonName:o.plantNameSnapshot) : (o.unknownLabel||'Unknown plant');
+  const area = areaById(o.areaId);
+  return `<div class="recent-item"><div class="recent-left"><span>&#127807;</span><span>${esc(name)}</span></div><div class="flex gap-8"><span class="recent-count">+${o.count}</span><span class="small muted">${area?esc(area.name):'&mdash;'}</span></div></div>`;
+}
+
+/* ===================== QUICK SURVEY ===================== */
+function renderSurvey(){
+  const area = areaById(state.currentAreaId);
+  const q = (state.surveySearch||'').trim().toLowerCase();
+  let matches = [];
+  if(q.length>0){
+    matches = state.plantMaster.filter(p=>{
+      return (p.commonName||'').toLowerCase().includes(q) ||
+             (p.scientificName||'').toLowerCase().includes(q) ||
+             (p.localNames||'').toLowerCase().includes(q);
+    }).slice(0,8);
+  }
+  const recent = state.recentSession.slice(0,6);
+
+  return `
+  <div class="page-head"><div><h2>Quick Plant Survey</h2><div class="sub">Find a plant, add the count, save &mdash; in under a minute.</div></div></div>
+
+  <div class="area-banner">
+    <div><div class="lbl">Current Survey Area</div><div class="name">&#128205; ${area?esc(area.name):'No area selected'}</div></div>
+    <select class="select" style="width:auto;" onchange="setCurrentArea(this.value); render();">
+      <option value="">Select area&hellip;</option>
+      ${state.areas.map(a=>`<option value="${a.id}" ${state.currentAreaId===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}
+    </select>
+  </div>
+
+  ${!area ? `<div class="card mb-8" style="margin-bottom:16px;"><p class="small">Select a survey area above before recording plants, so observations are grouped correctly.</p></div>` : ''}
+
+  ${state.selectedPlantForCount ? renderCountingPanel() : `
+    <div class="search-box">
+      <span class="sic">&#128269;</span>
+      <input id="surveySearchInput" class="input" placeholder="Search plant by common, local or scientific name&hellip;" value="${esc(state.surveySearch)}" oninput="state.surveySearch=this.value; updateSurveySuggestions();" autofocus>
+    </div>
+    <div id="surveySuggestions" class="suggestion-list" style="display:${q.length?'':'none'};">
+      ${matches.map(p=>`
+        <div class="suggestion-item" onclick="selectPlantForCount('${p.id}')">
+          <div><div class="sname">${esc(p.commonName)}</div><div class="sci">${esc(p.scientificName||'')} &middot; ${esc(p.family||'')}</div></div>
+          <span class="badge badge-muted">${esc(p.plantType||'')}</span>
+        </div>`).join('') }
+      ${q.length && matches.length===0 ? `<div class="suggestion-item"><span class="muted small">No match in the knowledge base.</span></div>` : ''}
+    </div>
+    <button class="btn btn-block mb-8" style="margin-bottom:14px;" onclick="selectUnknownPlant()">&#10067; Record as Unknown / Identification Pending</button>
+
+    <div class="card">
+      <h3 class="mb-8" style="font-size:13.5px;">Recently Added</h3>
+      ${recent.length===0 ? '<p class="muted small">Nothing recorded in this session yet.</p>' : recent.map(r=>`
+        <div class="recent-item">
+          <div class="recent-left"><span>&#127807;</span><div><div>${esc(r.name)}</div><div class="small muted">${esc(r.areaName)} &middot; +${r.count}</div></div></div>
+          ${r.id ? `<div class="flex gap-8"><button class="btn btn-ghost btn-sm" onclick="editObservation('${r.id}')">Edit</button><button class="btn btn-ghost btn-sm btn-danger" onclick="deleteObservationFromEdit('${r.id}')">Delete</button></div>` : ''}
+        </div>
+      `).join('')}
+      ${state.lastCreatedId ? `<button class="btn btn-danger btn-sm mt-8" onclick="undoLast()">Undo Last</button>` : ''}
+    </div>
+  `}
+  `;
+}
+function selectPlantForCount(plantId){
+  const p = plantById(plantId);
+  if(!p) return;
+  state.selectedPlantForCount = {plantId, name:p.commonName, sci:p.scientificName, unknown:false, addCount:1, extra:{customFields:[]}};
+  render();
+}
+function selectUnknownPlant(){
+  state.selectedPlantForCount = {plantId:null, name:'', sci:'', unknown:true, addCount:1, extra:{customFields:[]}};
+  render();
+}
+function existingCountInArea(plantId, areaId, unknownLabel){
+  return state.observations.filter(o=> areaId && o.areaId===areaId && (plantId ? o.plantId===plantId : (o.unknownLabel===unknownLabel && !o.plantId)))
+    .reduce((s,o)=>s+(Number(o.count)||0),0);
+}
+function renderCountingPanel(){
+  const sel = state.selectedPlantForCount;
+  const area = areaById(state.currentAreaId);
+  const existing = area ? existingCountInArea(sel.plantId, area.id, sel.unknownLabel) : 0;
+  return `
+  <div class="counter-panel">
+    <button class="btn btn-ghost btn-sm mb-8" onclick="state.selectedPlantForCount=null; render();">&larr; Back to search</button>
+
+    ${sel.unknown ? `
+      <div class="field"><label class="field-label">Label this unknown plant (helps you find it again)</label>
+        <input class="input" id="f-unknown-label" placeholder="e.g. Unknown shrub near gate" value="${esc(sel.unknownLabel||'')}" oninput="state.selectedPlantForCount.unknownLabel=this.value;">
+      </div>
+      <div class="badge badge-warn">Identification Pending</div>
+    ` : `
+      <h3 style="font-size:18px;">${esc(sel.name)}</h3>
+      <div class="small muted" style="font-style:italic;">${esc(sel.sci)}</div>
+    `}
+
+    ${existing>0 ? `<div class="card mt-8" style="background:var(--forest-light);border-color:var(--forest-light);"><p class="small">${esc(sel.name||'This plant')} already recorded in ${area?esc(area.name):'this area'}.</p><p style="font-weight:700;color:var(--forest-dark);">Current recorded count: ${existing}</p></div>` : ''}
+
+    <div class="counter-row">
+      <button class="counter-btn" onclick="adjustAddCount(-1)">&minus;</button>
+      <div class="counter-value">${sel.addCount}</div>
+      <button class="counter-btn" onclick="adjustAddCount(1)">+</button>
+    </div>
+    <div class="quickadd-grid">
+      <button class="quickadd-btn" onclick="setAddCount(1)">+1</button>
+      <button class="quickadd-btn" onclick="setAddCount(2)">+2</button>
+      <button class="quickadd-btn" onclick="setAddCount(5)">+5</button>
+      <button class="quickadd-btn" onclick="setAddCount(10)">+10</button>
+    </div>
+    <div class="field">
+      <label class="field-label">Or enter an exact number to add</label>
+      <input class="input" type="number" min="1" value="${sel.addCount}" oninput="state.selectedPlantForCount.addCount=Math.max(1,parseInt(this.value)||1);">
+    </div>
+
+    <button class="btn btn-ghost btn-block mb-8" onclick="toggleDetails()">${state.showDetails? 'Hide':'Add'} field details (optional)</button>
+    ${state.showDetails ? renderDetailFields(sel) : ''}
+
+    <button class="btn btn-primary btn-block" onclick="saveObservation()">Save Observation</button>
+  </div>
+  `;
+}
+function toggleDetails(){ state.showDetails = !state.showDetails; render(); }
+function renderDetailFields(sel){
+  const e = sel.extra;
+  return `
+    <div class="divider"></div>
+    <div class="grid grid-2">
+      <div class="field"><label class="field-label">Height (m)</label><input class="input" type="number" min="0" step="0.1" value="${e.height||''}" oninput="state.selectedPlantForCount.extra.height=this.value;"></div>
+      <div class="field"><label class="field-label">Girth (cm)</label><input class="input" type="number" min="0" value="${e.girth||''}" oninput="state.selectedPlantForCount.extra.girth=this.value;"></div>
+    </div>
+    <div class="field"><label class="field-label">Growth Form</label>
+      <select class="select" onchange="state.selectedPlantForCount.extra.growthForm=this.value;">
+        <option value="">Select&hellip;</option>
+        ${['Tree','Shrub','Herb','Climber','Palm','Grass'].map(g=>`<option ${e.growthForm===g?'selected':''}>${g}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label class="field-label">Health</label>
+      <div class="chip-row">
+        ${Object.entries(HEALTH_LABELS).map(([k,l])=>`<span class="chip ${e.health===k?'active':''}" onclick="state.selectedPlantForCount.extra.health='${k}'; render();">${l}</span>`).join('')}
+      </div>
+    </div>
+    <div class="field"><label class="field-label">Origin</label>
+      <div class="chip-row">
+        ${['Native','Introduced','Unknown'].map(o=>`<span class="chip ${e.native===o?'active':''}" onclick="state.selectedPlantForCount.extra.native='${o}'; render();">${o}</span>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Visible characteristics</label>
+      <div class="chip-row">
+        <span class="chip ${e.flower?'active':''}" onclick="state.selectedPlantForCount.extra.flower=!state.selectedPlantForCount.extra.flower; render();">Flower present</span>
+        <span class="chip ${e.fruit?'active':''}" onclick="state.selectedPlantForCount.extra.fruit=!state.selectedPlantForCount.extra.fruit; render();">Fruit present</span>
+      </div>
+    </div>
+    <div class="field"><label class="field-label">GPS Location</label>
+      <button class="btn btn-sm" onclick="captureGPS()">&#128205; ${e.lat? 'Recapture GPS':'Capture current location'}</button>
+      ${e.lat? `<div class="small muted mt-8">Lat ${Number(e.lat).toFixed(5)}, Lng ${Number(e.lng).toFixed(5)} (&plusmn;${Math.round(e.acc||0)}m)</div>` : ''}
+      ${e.gpsError ? `<div class="small" style="color:var(--danger);margin-top:6px;">${esc(e.gpsError)}</div>` : ''}
+    </div>
+    <div class="field"><label class="field-label">Photos (optional)</label>
+      <div class="flex gap-8 wrap">
+        ${['whole','leaf','flower_fruit','bark'].map(t=>renderPhotoSlot(t)).join('')}
+      </div>
+      ${!state.assets ? `<div class="small muted mt-8">Photo storage isn't enabled for this view.</div>` : ''}
+    </div>
+    <div class="field"><label class="field-label">Remarks</label><textarea class="ta" rows="2" oninput="state.selectedPlantForCount.extra.remarks=this.value;">${esc(e.remarks||'')}</textarea></div>
+
+    <div class="custom-fields-panel">
+      <div class="flex-between mb-8">
+        <div><label class="field-label" style="margin:0;">Additional field details</label><div class="small muted">Add any field that is specific to your survey.</div></div>
+        <button type="button" class="btn btn-sm" onclick="addCustomSurveyField()">+ Add field</button>
+      </div>
+      ${(e.customFields||[]).map((f,i)=>`
+        <div class="custom-field-row">
+          <input class="input custom-field-label" placeholder="Field name (e.g. Soil type)" value="${esc(f.label||'')}" oninput="updateCustomSurveyField(${i},'label',this.value)">
+          <input class="input custom-field-value" placeholder="Value" value="${esc(f.value||'')}" oninput="updateCustomSurveyField(${i},'value',this.value)">
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeCustomSurveyField(${i})" title="Remove field">&times;</button>
+        </div>`).join('')}
+      ${!(e.customFields||[]).length ? '<div class="small muted">No extra fields added.</div>' : ''}
+    </div>
+  `;
+}
+function addCustomSurveyField(){
+  const sel=state.selectedPlantForCount; if(!sel) return;
+  sel.extra=sel.extra||{}; sel.extra.customFields=sel.extra.customFields||[];
+  sel.extra.customFields.push({label:'',value:''});
+  render();
+}
+function updateCustomSurveyField(index,key,value){
+  const sel=state.selectedPlantForCount;
+  if(!sel) return;
+  sel.extra=sel.extra||{}; sel.extra.customFields=sel.extra.customFields||[];
+  if(sel.extra.customFields[index]) sel.extra.customFields[index][key]=value;
+}
+function removeCustomSurveyField(index){
+  const sel=state.selectedPlantForCount; if(!sel) return;
+  sel.extra.customFields=(sel.extra.customFields||[]).filter((_,i)=>i!==index);
+  render();
+}
+const PHOTO_LABELS = {whole:'Whole plant', leaf:'Leaf', flower_fruit:'Flower/Fruit', bark:'Bark'};
+function renderPhotoSlot(type){
+  const sel = state.selectedPlantForCount;
+  const existing = (sel.extra.photos||[]).find(p=>p.type===type);
+  if(existing){
+    return `<div style="position:relative;">
+      <img class="photo-thumb" src="${existing.url}">
+      <button class="btn btn-ghost btn-sm" style="position:absolute;top:-8px;right:-8px;background:var(--surface);border:1px solid var(--border);border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;" onclick="removePhoto('${type}')">&times;</button>
+    </div>`;
+  }
+  return `<label class="photo-slot">
+    <span>&#128247;</span><span>${PHOTO_LABELS[type]}</span>
+    <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhoto(event,'${type}')" ${!state.assets?'disabled':''}>
+  </label>`;
+}
+async function uploadPhoto(ev, type){
+  const file = ev.target.files[0];
+  if(!file || !state.assets) return;
+  toast('Uploading photo&hellip;');
+  try{
+    const res = await state.assets.upload(file);
+    state.selectedPlantForCount.extra.photos = (state.selectedPlantForCount.extra.photos||[]).filter(p=>p.type!==type);
+    state.selectedPlantForCount.extra.photos.push({type, id:res.id, url:res.url});
+    render();
+  }catch(e){ toast('Photo upload failed.'); }
+}
+function removePhoto(type){
+  state.selectedPlantForCount.extra.photos = (state.selectedPlantForCount.extra.photos||[]).filter(p=>p.type!==type);
+  render();
+}
+function captureGPS(){
+  if(!navigator.geolocation){ state.selectedPlantForCount.extra.gpsError='GPS not supported on this device.'; render(); return; }
+  toast('Getting location&hellip;');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    state.selectedPlantForCount.extra.lat = pos.coords.latitude;
+    state.selectedPlantForCount.extra.lng = pos.coords.longitude;
+    state.selectedPlantForCount.extra.acc = pos.coords.accuracy;
+    state.selectedPlantForCount.extra.gpsError = null;
+    render();
+  }, err=>{
+    state.selectedPlantForCount.extra.gpsError = 'Could not get GPS location (' + err.message + '). You can still save without it.';
+    render();
+  }, {enableHighAccuracy:true, timeout:8000});
+}
+function adjustAddCount(d){
+  state.selectedPlantForCount.addCount = Math.max(1, (state.selectedPlantForCount.addCount||1)+d);
+  render();
+}
+function setAddCount(n){ state.selectedPlantForCount.addCount = n; render(); }
+
+async function saveObservation(){
+  const sel = state.selectedPlantForCount;
+  const area = areaById(state.currentAreaId);
+  if(!area){ toast('Select a survey area first.'); return; }
+  if(sel.unknown && !sel.unknownLabel){ sel.unknownLabel = 'Unknown plant '+(Date.now()%1000); }
+  const count = Math.max(1, parseInt(sel.addCount)||1);
+  const e = sel.extra||{};
+  const data = {
+    areaId: area.id,
+    plantId: sel.unknown ? null : sel.plantId,
+    plantNameSnapshot: sel.unknown ? (sel.unknownLabel||'Unknown') : sel.name,
+    unknownLabel: sel.unknown ? sel.unknownLabel : null,
+    identificationStatus: sel.unknown ? 'pending' : 'identified',
+    count: count,
+    latitude: e.lat || null, longitude: e.lng || null, gpsAccuracy: e.acc || null,
+    height: e.height || null, girth: e.girth || null, growthForm: e.growthForm || null,
+    health: e.health || 'healthy', native: e.native || 'Unknown',
+    flowerPresent: !!e.flower, fruitPresent: !!e.fruit,
+    remarks: e.remarks || '', photos: e.photos || [], customFields: (e.customFields||[]).filter(f=>String(f.label||'').trim()),
+    surveyDate: Date.now(), surveyor: state.viewerName || 'Unnamed surveyor',
+  };
+
+  let newId;
+  if(state.db){
+    try{
+      const ref = await state.db.collection('campuses/'+state.currentCampusId+'/observations').add(data);
+      newId = ref.id;
+    }catch(err){
+      newId = 'local_'+Date.now();
+      state.observations.push({id:newId, ...data});
+    }
+  } else {
+    newId = 'local_'+Date.now();
+    state.observations.push({id:newId, ...data});
+    saveLocalFallback();
+  }
+  state.lastCreatedId = newId;
+  state.recentSession.unshift({id:newId, name:data.plantNameSnapshot, count:count, areaName:area.name});
+  state.recentSession = state.recentSession.slice(0,10);
+  localStorage.setItem('cps_recent', JSON.stringify(state.recentSession));
+
+  state.selectedPlantForCount = null;
+  state.surveySearch = '';
+  state.showDetails = false;
+  render();
+  toast(`Saved: ${data.plantNameSnapshot} +${count} in ${area.name}`);
+}
+async function undoLast(){
+  if(!state.lastCreatedId) return;
+  const id = state.lastCreatedId;
+  if(state.db){
+    try{ await state.db.doc('campuses/'+state.currentCampusId+'/observations/'+id).delete(); }catch(e){ toast('Could not undo.'); }
+  } else {
+    state.observations = state.observations.filter(o=>o.id!==id); saveLocalFallback();
+  }
+  state.lastCreatedId = null;
+  state.recentSession.shift();
+  localStorage.setItem('cps_recent', JSON.stringify(state.recentSession));
+  render();
+  toast('Last observation undone.');
+}
+
+/* ===================== PLANT RECORDS ===================== */
+function renderRecords(){
+  const q = (state.search||'').toLowerCase();
+  let totals = speciesTotals();
+  totals = totals.filter(s=>{
+    if(q && !(s.name.toLowerCase().includes(q) || (s.sci||'').toLowerCase().includes(q))) return false;
+    if(state.filters.health && dominantHealth(s.healthCounts)!==state.filters.health) return false;
+    if(state.filters.areaId && !(s.byArea[state.filters.areaId]>0)) return false;
+    if(state.filters.idStatus==='identified' && !s.plantId) return false;
+    if(state.filters.idStatus==='pending' && s.plantId) return false;
+    return true;
+  }).sort((a,b)=>b.total-a.total);
+
+  return `
+  <div class="page-head"><div><h2>Plant Records</h2><div class="sub">${state.observations.length} observations across ${state.areas.length} areas.</div></div></div>
+
+  <div class="search-box"><span class="sic">&#128269;</span><input id="recordsSearchInput" class="input" placeholder="Search plant, scientific name, local name or location&hellip;" value="${esc(state.search)}" oninput="state.search=this.value; updateSearchResults();"></div>
+
+  <div class="flex gap-8 wrap mb-8" style="margin-bottom:14px;">
+    <select class="select" style="width:auto;" onchange="state.filters.areaId=this.value; render();">
+      <option value="">All areas</option>
+      ${state.areas.map(a=>`<option value="${a.id}" ${state.filters.areaId===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}
+    </select>
+    <select class="select" style="width:auto;" onchange="state.filters.health=this.value; render();">
+      <option value="">All health</option>
+      ${Object.entries(HEALTH_LABELS).map(([k,l])=>`<option value="${k}" ${state.filters.health===k?'selected':''}>${l}</option>`).join('')}
+    </select>
+    <select class="select" style="width:auto;" onchange="state.filters.idStatus=this.value; render();">
+      <option value="">All identification</option>
+      <option value="identified" ${state.filters.idStatus==='identified'?'selected':''}>Identified</option>
+      <option value="pending" ${state.filters.idStatus==='pending'?'selected':''}>Unknown / Pending</option>
+    </select>
+  </div>
+
+  ${totals.length===0 ? `
+    <div class="empty-state"><div class="emoji">&#127793;</div><h3>No matching plant records</h3><p>Try clearing filters, or record your first plant in Quick Survey.</p></div>
+  ` : `
+  <div class="table-wrap card" style="padding:0;">
+    <table>
+      <thead><tr><th>Plant</th><th>Scientific Name</th><th>Total</th><th>Areas</th><th>Health</th><th>Last Surveyed</th><th></th></tr></thead>
+      <tbody>
+        ${totals.map(s=>`
+          <tr>
+            <td><strong>${esc(s.name)}</strong>${!s.plantId?'<span class="badge badge-warn" style="margin-left:6px;">Pending ID</span>':''}</td>
+            <td class="muted" style="font-style:italic;">${esc(s.sci)||'&mdash;'}</td>
+            <td><strong>${s.total}</strong></td>
+            <td class="small">${Object.keys(s.byArea).length}</td>
+            <td><span class="health-dot" style="background:${HEALTH_COLORS[dominantHealth(s.healthCounts)]};"></span>${HEALTH_LABELS[dominantHealth(s.healthCounts)]}</td>
+            <td class="small">${fmtDate(s.lastDate)}</td>
+            <td><button class="btn btn-sm" onclick="viewSpecies('${s.key}')">View</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  </div>`}
+  `;
+}
+function viewSpecies(key){ openModal('speciesDetail',{key}); }
+
+/* ===================== PLANT KNOWLEDGE ===================== */
+function renderKnowledge(){
+  const q = (state.search||'').toLowerCase();
+  const list = state.plantMaster.filter(p=>!q || p.commonName.toLowerCase().includes(q) || (p.scientificName||'').toLowerCase().includes(q) || (p.localNames||'').toLowerCase().includes(q))
+    .sort((a,b)=>a.commonName.localeCompare(b.commonName));
+  return `
+  <div class="page-head">
+    <div><h2>Plant Knowledge Base</h2><div class="sub">${state.plantMaster.length} species &mdash; reusable reference data, separate from survey observations.</div></div>
+    <div class="flex gap-8">
+      <button class="btn" onclick="openModal('importPlants')">Import CSV</button>
+      <button class="btn btn-primary" onclick="openModal('addPlant')">+ Add Plant</button>
+    </div>
+  </div>
+  <div class="search-box"><span class="sic">&#128269;</span><input id="knowledgeSearchInput" class="input" placeholder="Search common, local or scientific name&hellip;" value="${esc(state.search)}" oninput="state.search=this.value; updateSearchResults();"></div>
+  <div class="grid grid-3">
+    ${list.map(p=>`
+      <div class="area-card">
+        <div class="top">
+          <div><h4>${esc(p.commonName)}</h4><div class="small muted" style="font-style:italic;">${esc(p.scientificName)}</div></div>
+          <span class="badge badge-forest">${esc(p.plantType)}</span>
+        </div>
+        <div class="small mt-8">${esc(p.family)} family &middot; ${esc(p.native)}</div>
+        <div class="small muted mt-8" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(p.description||'')}</div>
+        <button class="btn btn-sm mt-8" onclick="openModal('plantDetail',{id:'${p.id}'})">View details</button>
+      </div>
+    `).join('')}
+    ${list.length===0? `<div class="empty-state" style="grid-column:1/-1;"><div class="emoji">&#127807;</div><h3>No matching plants</h3></div>` : ''}
+  </div>
+  `;
+}
+
+/* ===================== ANALYTICS ===================== */
+function renderAnalytics(){
+  const totals = speciesTotals().sort((a,b)=>b.total-a.total);
+  const maxSpecies = totals[0]? totals[0].total : 1;
+  const areaVals = state.areas.map(a=>({name:a.name,val:areaObsCount(a.id)})).sort((a,b)=>b.val-a.val);
+  const maxArea = Math.max(1,...areaVals.map(a=>a.val));
+
+  const healthAgg = {};
+  state.observations.forEach(o=>{ const h=o.health||'healthy'; healthAgg[h]=(healthAgg[h]||0)+(Number(o.count)||0); });
+  const maxHealth = Math.max(1,...Object.values(healthAgg));
+
+  const nativeAgg = {Native:0, Introduced:0, Unknown:0};
+  state.observations.forEach(o=>{ const n=o.native||'Unknown'; nativeAgg[n]=(nativeAgg[n]||0)+(Number(o.count)||0); });
+  const maxNative = Math.max(1,...Object.values(nativeAgg));
+
+  return `
+  <div class="page-head"><div><h2>Survey Analytics</h2><div class="sub">A quick read of what's been collected so far.</div></div></div>
+  ${state.observations.length===0? `<div class="empty-state"><div class="emoji">&#128202;</div><h3>Nothing to analyse yet</h3><p>Analytics will appear once you start recording plants.</p></div>` : `
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Plants by Species</h3>
+      ${totals.slice(0,8).map(s=>barRow(s.name,s.total,maxSpecies)).join('')}
+    </div>
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Plants by Survey Area</h3>
+      ${areaVals.map(a=>barRow(a.name,a.val,maxArea)).join('') || '<p class="muted small">No areas yet.</p>'}
+    </div>
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Plant Health</h3>
+      ${Object.entries(healthAgg).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(HEALTH_LABELS[k]||k,v,maxHealth)).join('')}
+    </div>
+    <div class="card">
+      <h3 class="mb-8" style="font-size:14px;">Native vs Introduced</h3>
+      ${Object.entries(nativeAgg).map(([k,v])=>barRow(k,v,maxNative)).join('')}
+    </div>
+  </div>
+  <div class="card mt-16">
+    <h3 class="mb-8" style="font-size:14px;">Survey Progress by Area</h3>
+    ${state.areas.map(a=>`
+      <div class="flex-between mb-8"><span class="small" style="font-weight:600;">${esc(a.name)}</span>${statusBadge(a.status)}</div>
+    `).join('') || '<p class="muted small">No areas yet.</p>'}
+  </div>`}
+  `;
+}
+
+/* ===================== EXPORT ===================== */
+function renderExport(){
+  const c = currentCampus();
+  return `
+  <div class="page-head"><div><h2>Export Survey Data</h2><div class="sub">Download the full observation set for ${c?esc(c.campusName):'this campus'}.</div></div></div>
+  <div class="card" style="max-width:480px;">
+    <p class="small muted mb-8">Includes campus, area, plant, scientific name, count, GPS, height, girth, health, native status, date and surveyor for every observation.</p>
+    <div class="flex gap-8 wrap">
+      <button class="btn btn-primary" onclick="exportCSV()">&#11015; Download CSV</button><button class="btn" onclick="exportExcel()">&#128196; Download Excel</button>
+    </div>
+    <p class="small muted mt-16">${state.observations.length} observation${state.observations.length===1?'':'s'} ready to export.</p>
+    ${!state.downloads ? '<p class="small" style="color:var(--warn);margin-top:8px;">Downloads are not enabled for this view &mdash; ask the artifact owner to open it from claude.ai to export.</p>' : ''}
+  </div>
+  `;
+}
+function csvEscape(v){
+  if(v===null||v===undefined) return '';
+  const s = String(v);
+  if(/[",\n]/.test(s)) return '"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+async function exportCSV(){
+  const c = currentCampus();
+  const headers = ['College','Campus','Survey Area','Plant','Scientific Name','Identification Status','Count','Latitude','Longitude','GPS Accuracy (m)','Height (m)','Girth (cm)','Health','Native Status','Flower Present','Fruit Present','Date','Surveyor','Remarks','Custom Fields'];
+  const rows = state.observations.map(o=>{
+    const plant = o.plantId ? plantById(o.plantId) : null;
+    const area = areaById(o.areaId);
+    return [
+      c?c.collegeName:'', c?c.campusName:'', area?area.name:'', plant?plant.commonName:o.plantNameSnapshot, plant?plant.scientificName:'',
+      o.identificationStatus, o.count, o.latitude||'', o.longitude||'', o.gpsAccuracy||'', o.height||'', o.girth||'',
+      o.health, o.native, o.flowerPresent?'Yes':'No', o.fruitPresent?'Yes':'No', o.surveyDate?new Date(o.surveyDate).toISOString():'', o.surveyor||'', o.remarks||'', (o.customFields||[]).map(f=>`${f.label}: ${f.value}`).join(' | ')
+    ].map(csvEscape).join(',');
+  });
+  const csv = headers.join(',') + '\n' + rows.join('\n');
+  if(state.downloads){
+    try{
+      await state.downloads.save({filename:(c?c.campusName.replace(/[^a-z0-9]+/ig,'_'):'campus')+'_plant_survey.csv', data:csv});
+      toast('Export saved.');
+    }catch(e){ toast('Export was not saved.'); }
+  } else {
+    toast('Downloads are not available in this view.');
+  }
+}
+
+async function exportExcel(){
+  if(!window.XLSX){toast('Excel library is not available.');return;}
+  const c=currentCampus();
+  const rows=state.observations.map(o=>{const p=o.plantId?plantById(o.plantId):null;const a=areaById(o.areaId);return {College:c?.collegeName||'',Campus:c?.campusName||'',SurveyArea:a?.name||'',Plant:p?.commonName||o.plantNameSnapshot||'',ScientificName:p?.scientificName||'',Family:p?.family||'',Genus:p?.genus||'',Species:p?.species||'',IdentificationStatus:o.identificationStatus||'',Count:Number(o.count)||0,Latitude:o.latitude||'',Longitude:o.longitude||'',GPSAccuracyM:o.gpsAccuracy||'',HeightM:o.height||'',GirthCM:o.girth||'',GrowthForm:o.growthForm||'',Health:o.health||'',NativeStatus:o.native||'',FlowerPresent:o.flowerPresent?'Yes':'No',FruitPresent:o.fruitPresent?'Yes':'No',SurveyDate:o.surveyDate?new Date(o.surveyDate):'',Surveyor:o.surveyor||'',Remarks:o.remarks||'',CustomFields:(o.customFields||[]).map(f=>`${f.label}: ${f.value}`).join(' | ')};});
+  const wb=XLSX.utils.book_new(); const ws=XLSX.utils.json_to_sheet(rows); XLSX.utils.book_append_sheet(wb,ws,'Plant Observations');
+  const areas=state.areas.map(a=>({Area:a.name,Status:a.status,Plants:areaObsCount(a.id)})); const wa=XLSX.utils.json_to_sheet(areas); XLSX.utils.book_append_sheet(wb,wa,'Survey Areas');
+  const name=(c?.campusName||'campus').replace(/[^a-z0-9]+/ig,'_'); XLSX.writeFile(wb,name+'_plant_survey.xlsx'); addAudit('excel_exported',c?.id||'',{}); toast('Excel file downloaded.');
+}
+
+/* ===================== MODALS ===================== */
+function openModal(name, data){ state.activeModal=name; state.modalData=data||{}; render(); }
+function closeModal(){ state.activeModal=null; state.modalData=null; render(); }
+function renderModal(){
+  const root = document.getElementById('modal-root');
+  if(!state.activeModal){ root.innerHTML=''; return; }
+  let inner = '';
+  if(state.activeModal==='addArea') inner = modalAddArea();
+  else if(state.activeModal==='renameArea') inner = modalRenameArea();
+  else if(state.activeModal==='speciesDetail') inner = modalSpeciesDetail();
+  else if(state.activeModal==='plantDetail') inner = modalPlantDetail();
+  else if(state.activeModal==='addPlant') inner = modalAddPlant();
+  else if(state.activeModal==='importPlants') inner = modalImportPlants();
+  else if(state.activeModal==='editObservation') inner = modalEditObservation();
+  else if(state.activeModal==='campusMap') inner = modalCampusMap();
+  else if(state.activeModal==='mapAddObservation') inner = modalMapAddObservation();
+  root.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();"><div class="modal">${inner}</div></div>`;
+}
+function modalCampusMap(){
+  const c=currentCampus();
+  return `<div class="modal-head"><h3>Campus / Land Map</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+  <p class="small muted">Upload the institute campus map, land-use plan or site layout. It is stored with this campus and can be replaced later.</p>
+  ${c&&c.campusMapUrl?`<img src="${esc(c.campusMapUrl)}" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;margin:10px 0;">`:''}
+  <input class="input" type="file" id="campus-map-file" accept="image/*,.pdf">
+  <button class="btn btn-primary btn-block mt-16" onclick="saveCampusMap()">Save campus map</button>`;
+}
+async function saveCampusMap(){
+  const file=document.getElementById('campus-map-file').files[0]; if(!file){toast('Choose a map image or PDF.');return;}
+  if(file.type==='application/pdf'){ toast('For the in-app map preview, please upload a PNG/JPG image of the site plan.'); return; }
+  try{ const res=await state.assets.upload(file); const c=currentCampus(); if(!c)return; c.campusMapUrl=res.url; c.updatedAt=Date.now(); addAudit('campus_map_updated',c.id,{url:res.url}); persistAll(); scheduleSync(); closeModal(); render(); toast('Campus map saved.'); }catch(e){toast('Campus map upload failed.');}
+}
+
+function modalAddArea(){
+  return `
+    <div class="modal-head"><h3>Add Survey Area</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="field"><label class="field-label">Area name</label><input class="input" id="f-area-name" placeholder="e.g. Garden Area" autofocus></div>
+    <button class="btn btn-primary btn-block" onclick="addAreaSubmit()">Add Area</button>
+  `;
+}
+function modalRenameArea(){
+  const a = areaById(state.modalData.id);
+  return `
+    <div class="modal-head"><h3>Rename Area</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="field"><input class="input" id="f-rename-area" value="${esc(a?a.name:'')}" autofocus></div>
+    <button class="btn btn-primary btn-block" onclick="renameAreaSubmit('${state.modalData.id}')">Save</button>
+  `;
+}
+function modalSpeciesDetail(){
+  const s = speciesTotals().find(x=>x.key===state.modalData.key);
+  if(!s) return `<p>Not found.</p>`;
+  const obsList = state.observations.filter(o=>s.obsIds.includes(o.id)).sort((a,b)=>(b.surveyDate||0)-(a.surveyDate||0));
+  return `
+    <div class="modal-head"><div><h3>${esc(s.name)}</h3>${s.sci?`<div class="small muted" style="font-style:italic;">${esc(s.sci)}</div>`:''}</div><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="grid grid-2 mb-8" style="margin-bottom:14px;">
+      <div class="card stat-card"><div class="label">Total</div><div class="value" style="font-size:22px;">${s.total}</div></div>
+      <div class="card stat-card"><div class="label">Locations</div><div class="value" style="font-size:22px;">${Object.keys(s.byArea).length}</div></div>
+    </div>
+    <h4 class="mb-8" style="font-size:13px;">Locations</h4>
+    ${Object.entries(s.byArea).map(([aid,val])=>{
+      const a = areaById(aid);
+      return `<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);"><span class="small">${a?esc(a.name):'Unassigned'}</span><strong>${val}</strong></div>`;
+    }).join('')}
+    <h4 class="mb-8 mt-16" style="font-size:13px;">Observation History</h4>
+    <div style="max-height:220px;overflow-y:auto;">
+    ${obsList.map(o=>`
+      <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <div class="small">+${o.count} &middot; ${areaById(o.areaId)?esc(areaById(o.areaId).name):'&mdash;'}</div>
+          <div class="small muted">${fmtDate(o.surveyDate)} &middot; ${esc(o.surveyor||'')}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-danger" onclick="deleteObservation('${o.id}', '${state.modalData.key}')">Delete</button>
+      </div>
+    `).join('')}
+    </div>
+  `;
+}
+async function deleteObservation(id, key){
+  if(!confirm('Delete this observation? This will reduce the species total.')) return;
+  if(state.db){
+    try{ await state.db.doc('campuses/'+state.currentCampusId+'/observations/'+id).delete(); }catch(e){ toast('Could not delete.'); }
+  } else {
+    state.observations = state.observations.filter(o=>o.id!==id); saveLocalFallback();
+  }
+  render();
+  openModal('speciesDetail',{key});
+}
+function modalPlantDetail(){
+  const p = plantById(state.modalData.id);
+  if(!p) return '<p>Not found.</p>';
+  return `
+    <div class="modal-head"><div><h3>${esc(p.commonName)}</h3><div class="small muted" style="font-style:italic;">${esc(p.scientificName)}</div></div><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="flex gap-8 wrap mb-8" style="margin-bottom:12px;">
+      <span class="badge badge-forest">${esc(p.plantType)}</span>
+      <span class="badge badge-muted">${esc(p.family)}</span>
+      <span class="badge badge-muted">${esc(p.native)}</span>
+    </div>
+    <p class="small">${esc(p.description||'')}</p>
+    <div class="divider"></div>
+    <div class="grid grid-2 small">
+      <div><strong>Genus</strong><div class="muted">${esc(p.genus||'&mdash;')}</div></div>
+      <div><strong>Species</strong><div class="muted">${esc(p.species||'&mdash;')}</div></div>
+      <div><strong>Flowering</strong><div class="muted">${esc(p.flowering||'&mdash;')}</div></div>
+      <div><strong>Fruiting</strong><div class="muted">${esc(p.fruiting||'&mdash;')}</div></div>
+    </div>
+    <div class="mt-16 small"><strong>Ecological importance</strong><div class="muted">${esc(p.ecology||'&mdash;')}</div></div>
+    <div class="mt-8 small"><strong>Common uses</strong><div class="muted">${esc(p.uses||'&mdash;')}</div></div>
+    ${p.localNames? `<div class="mt-8 small"><strong>Local names</strong><div class="muted">${esc(p.localNames)}</div></div>`:''}
+  `;
+}
+function modalAddPlant(){
+  return `
+    <div class="modal-head"><h3>Add Plant to Knowledge Base</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="field"><label class="field-label">Common name <span class="req">*</span></label><input class="input" id="np-common"></div>
+    <div class="field"><label class="field-label">Scientific name</label><input class="input" id="np-sci"></div>
+    <div class="grid grid-2">
+      <div class="field"><label class="field-label">Family</label><input class="input" id="np-family"></div>
+      <div class="field"><label class="field-label">Plant type</label>
+        <select class="select" id="np-type">${['Tree','Shrub','Herb','Palm','Climber','Grass'].map(t=>`<option>${t}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="field"><label class="field-label">Native status</label>
+      <select class="select" id="np-native">${['Native','Introduced','Unknown'].map(t=>`<option>${t}</option>`).join('')}</select>
+    </div>
+    <div class="field"><label class="field-label">Local names (comma separated)</label><input class="input" id="np-local"></div>
+    <div class="field"><label class="field-label">Description</label><textarea class="ta" id="np-desc" rows="2"></textarea></div>
+    <button class="btn btn-primary btn-block" onclick="addPlantSubmit()">Add Plant</button>
+  `;
+}
+async function addPlantSubmit(){
+  const common = document.getElementById('np-common').value.trim();
+  if(!common){ toast('Enter a common name.'); return; }
+  const sci = document.getElementById('np-sci').value.trim();
+  const data = {
+    commonName: common, scientificName: sci, family: document.getElementById('np-family').value.trim(),
+    genus:'', species:'', plantType: document.getElementById('np-type').value, native: document.getElementById('np-native').value,
+    localNames: document.getElementById('np-local').value.trim(), description: document.getElementById('np-desc').value.trim(),
+    ecology:'', flowering:'', fruiting:'', uses:''
+  };
+  const id = seedKey(common, sci) + '-' + Date.now().toString(36);
+  if(state.db){
+    try{ await state.db.doc('plantMaster/'+id).set(data); }catch(e){ toast('Could not save plant.'); }
+  } else {
+    state.plantMaster.push({id,...data});
+    localStorage.setItem('cps_plants_fb', JSON.stringify(state.plantMaster));
+    saveLocalFallback();
+  }
+  closeModal(); render();
+  toast('Added to plant knowledge base.');
+}
+function modalImportPlants(){
+  return `
+    <div class="modal-head"><h3>Import Plant Knowledge (CSV)</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <p class="small muted mb-8">Header row with columns like: common_name, scientific_name, family, plant_type, native_status, local_names, description. Duplicate scientific names are skipped.</p>
+    <input type="file" accept=".csv" class="input" id="np-import-file">
+    <button class="btn btn-primary btn-block mt-16" onclick="importPlantsSubmit()">Import</button>
+    <div id="import-result" class="small muted mt-8"></div>
+  `;
+}
+function normalizeHeader(h){ return h.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_'); }
+async function importPlantsSubmit(){
+  const file = document.getElementById('np-import-file').files[0];
+  if(!file){ toast('Choose a CSV file.'); return; }
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
+  if(lines.length<2){ toast('CSV has no data rows.'); return; }
+  const headers = lines[0].split(',').map(normalizeHeader);
+  const colMap = {common_name:'commonName', common:'commonName', scientific_name:'scientificName', scientific:'scientificName',
+    family:'family', plant_type:'plantType', type:'plantType', native_status:'native', native:'native',
+    local_names:'localNames', local:'localNames', description:'description', desc:'description'};
+  const existingSci = new Set(state.plantMaster.map(p=>(p.scientificName||'').toLowerCase()));
+  let added = 0, skipped = 0;
+  for(let i=1;i<lines.length;i++){
+    const cells = lines[i].split(',');
+    const row = {};
+    headers.forEach((h,idx)=>{ const key = colMap[h]; if(key) row[key] = (cells[idx]||'').trim(); });
+    if(!row.commonName){ skipped++; continue; }
+    const sciKey = (row.scientificName||'').toLowerCase();
+    if(sciKey && existingSci.has(sciKey)){ skipped++; continue; }
+    if(sciKey) existingSci.add(sciKey);
+    const data = {
+      commonName:row.commonName, scientificName:row.scientificName||'', family:row.family||'', genus:'', species:'',
+      plantType:row.plantType||'Tree', native:row.native||'Unknown', localNames:row.localNames||'', description:row.description||'',
+      ecology:'', flowering:'', fruiting:'', uses:''
+    };
+    const id = seedKey(data.commonName, data.scientificName) + '-' + Date.now().toString(36) + i;
+    if(state.db){
+      try{ await state.db.doc('plantMaster/'+id).set(data); added++; }catch(e){ skipped++; }
+    } else {
+      state.plantMaster.push({id,...data}); added++;
+    }
+  }
+  if(!state.db){ localStorage.setItem('cps_plants_fb', JSON.stringify(state.plantMaster)); saveLocalFallback(); }
+  document.getElementById('import-result').textContent = `Imported ${added} plant${added===1?'':'s'}, skipped ${skipped} (missing name or duplicate).`;
+  render();
+}
+
+/* ===================== LOCAL RUNTIME ADAPTERS =====================
+   This build runs locally against the Spring Boot backend,
+   so hosted capabilities are replaced with local equivalents:
+     downloads -> a normal browser file download
+     assets    -> POST /api/upload (falls back to an inline data URL offline)
+     db        -> null, which makes the app use its offline-first local store,
+                  reconciled with the server by the sync layer below.
+================================================================== */
+
+const LOCAL_ADAPTERS = {
+  db: null,
+  user: null,
+  downloads: {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename || 'export.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      return { status: 'saved' };
+    }
+  },
+  assets: {
+    async upload(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Could not read the image'));
+        r.readAsDataURL(file);
+      });
+      if (navigator.onLine) {
+        try {
+          const fd = new FormData(); fd.append('file', file, file.name);
+          const token = localStorage.getItem('cps_jwt');
+          const headers = token ? {Authorization:'Bearer '+token} : {};
+          const res = await fetch('/api/upload', { method: 'POST', headers, body: fd });
+          if (res.ok) return await res.json();
+        } catch (e) { /* fall through to offline storage */ }
+      }
+      // Offline: keep the image inline so the observation is never lost.
+      return { id: 'inline_' + Date.now().toString(36), url: dataUrl, pendingUpload: true };
+    }
+  }
+};
+
+window.claude = { use: async (name) => LOCAL_ADAPTERS[name] || null };
+
+/* ===================== SERVER SYNC LAYER ===================== */
+
+const SYNC_COLLECTIONS = ['campuses', 'plantMaster', 'areas', 'observations', 'auditLogs'];
+let knownIds = { campuses: new Set(), plantMaster: new Set(), areas: new Set(), observations: new Set() };
+let syncTimer = null;
+let syncing = false;
+let syncPending = false;
+let lastSyncedAt = null;
+let serverReachable = true;
+
+function snapshotKnownIds() {
+  SYNC_COLLECTIONS.forEach(col => {
+    knownIds[col] = new Set((state[col] || []).map(d => d.id));
+  });
+}
+
+function computeDeleted() {
+  const deleted = {};
+  SYNC_COLLECTIONS.forEach(col => {
+    const current = new Set((state[col] || []).map(d => d.id));
+    deleted[col] = Array.from(knownIds[col]).filter(id => !current.has(id));
+  });
+  // Areas/observations for other campuses aren't loaded in memory, so never
+  // infer deletions for them from an empty local list.
+  if (!state.currentCampusId) { deleted.areas = []; deleted.observations = []; }
+  return deleted;
+}
+
+function persistAll() {
+  localStorage.setItem('cps_campuses_fb', JSON.stringify(state.campuses));
+  localStorage.setItem('cps_plants_fb', JSON.stringify(state.plantMaster));
+  if (state.currentCampusId) {
+    localStorage.setItem('cps_areas_fb_' + state.currentCampusId, JSON.stringify(state.areas));
+    localStorage.setItem('cps_obs_fb_' + state.currentCampusId, JSON.stringify(state.observations));
+    localStorage.setItem('cps_audit_fb_' + state.currentCampusId, JSON.stringify(state.auditLogs||[]));
+  }
+}
+
+async function syncNow() {
+  if (syncing) { syncPending = true; return; }
+  if (!navigator.onLine) { renderSyncPill(); return; }
+  syncing = true;
+  renderSyncPill();
+  try {
+    const payload = {
+      campusId: state.currentCampusId || null,
+      campuses: state.campuses,
+      plantMaster: state.plantMaster,
+      areas: state.areas,
+      observations: state.observations,
+      auditLogs: state.auditLogs||[],
+      deleted: computeDeleted()
+    };
+    const token = localStorage.getItem('cps_jwt');
+    const res = await fetch('/api/sync', {
+      method: 'POST',
+      headers: Object.assign({'Content-Type':'application/json'}, token ? {Authorization:'Bearer '+token} : {}),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Sync failed (' + res.status + ')');
+    const merged = await res.json();
+
+    state.campuses = merged.campuses || [];
+    state.plantMaster = merged.plantMaster || [];
+    if (state.currentCampusId) {
+      state.areas = merged.areas || [];
+      state.observations = merged.observations || [];
+      state.auditLogs = merged.auditLogs || state.auditLogs || [];
+    }
+    persistAll();
+    snapshotKnownIds();
+    lastSyncedAt = Date.now();
+    serverReachable = true;
+    render();
+  } catch (err) {
+    serverReachable = false;
+    console.warn('Sync error:', err.message);
+    renderSyncPill();
+  } finally {
+    syncing = false;
+    if (syncPending) { syncPending = false; scheduleSync(); }
+  }
+}
+
+function scheduleSync(delay = 700) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, delay);
+}
+
+function renderSyncPill() {
+  let el = document.getElementById('sync-pill');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-pill';
+    el.style.cssText = 'position:fixed;left:12px;bottom:78px;z-index:30;font-size:11px;font-weight:600;padding:5px 11px;' +
+      'border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);box-shadow:var(--shadow);cursor:pointer;';
+    el.onclick = () => syncNow();
+    document.body.appendChild(el);
+  }
+  if (window.matchMedia && window.matchMedia('(min-width:1024px)').matches) el.style.bottom = '16px';
+  if (!navigator.onLine) {
+    el.textContent = '● Offline — saved on this device';
+    el.style.color = 'var(--warn)';
+  } else if (syncing) {
+    el.textContent = '↻ Syncing…';
+    el.style.color = 'var(--text-muted)';
+  } else if (!serverReachable) {
+    el.textContent = '● Server unreachable — tap to retry';
+    el.style.color = 'var(--danger)';
+  } else {
+    const t = lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+    el.textContent = '● Synced' + (t ? ' ' + t : '');
+    el.style.color = 'var(--good)';
+  }
+}
+
+function installSync() {
+  // Every local mutation funnels through saveLocalFallback, so wrapping it
+  // gives us one reliable place to trigger a debounced push to the server.
+  const originalSave = saveLocalFallback;
+  saveLocalFallback = function () {
+    originalSave();
+    scheduleSync();
+  };
+
+  // Switching campuses swaps the in-memory area/observation lists, which must
+  // not be mistaken for deletions — re-baseline the id snapshot on every switch.
+  const originalOpenCampus = openCampus;
+  openCampus = function (id) { originalOpenCampus(id); snapshotKnownIds(); syncNow(); };
+  const originalSwitchCampus = switchCampus;
+  switchCampus = function () { originalSwitchCampus(); snapshotKnownIds(); syncNow(); };
+
+  snapshotKnownIds();
+  window.addEventListener('online', () => { serverReachable = true; syncNow(); });
+  window.addEventListener('offline', renderSyncPill);
+  setInterval(() => { if (navigator.onLine && !syncing) syncNow(); }, 20000);
+  syncNow();
+
+  const originalRender = render;
+  render = function () { originalRender(); renderSyncPill(); };
+  renderSyncPill();
+}
+
+/* ===================== BOOT ===================== */
+init().then(() => {
+  installSync();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
